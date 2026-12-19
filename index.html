@@ -599,6 +599,8 @@ body[data-tab=songs] .brand,body[data-tab=tools] .brand{visibility:hidden}
 .stBars small{font-size:11px;color:var(--mute);text-transform:uppercase}
 .stEmpty{font-size:14px;color:var(--mute);margin-top:10px}
 .song .best{color:var(--good);font-weight:600}.song .sep{font-style:normal}
+.earKey{margin:2px 0 4px;font-size:15px;color:var(--mute)}.earKey b{color:var(--ink);font-size:17px}
+.earAns.keyed button{min-height:64px}.earAns.keyed button b{display:block;font:700 22px/1.1 var(--serif);letter-spacing:-.02em}.earAns.keyed button small{font-size:12px;margin-top:2px}
 </style>
 <script>
 {
@@ -1086,16 +1088,16 @@ function earPlayQ(){const it=ear&&ear.q[ear.i];if(!it)return;if(stream&&!(pa)&&!
 if(EAR.mode==='key'){const k=it.root;['','m','',''].forEach((_,j)=>{});const cad=[[0,''],[5,''],[7,''],[0,'']];cad.forEach(([iv,q],j)=>strum(NOTES[(k+iv)%12]+q,t+j*.55,true,.6));strum(earChord(it),t+cad.length*.55+.45,true,2)}
 else{const n=earChord(it);strum(n,t,true,1.8);const v=voicing(n);v.slice(1).forEach((m,j)=>synNote(m,t+1.1+j*.22,.07,1.2))}}
 function buildEar(){const box=$('toolBody');box.dataset.built='ear';if(EAR.mode==='play'){buildPlay();return}piStop();if(!ear)earRound();
-const opts=EAR.mode==='type'?EAR_TYPES[EAR.lv].map(([a,l,h])=>({a,l,h})):EAR_KEY[EAR.lv].map(i=>({a:i,l:DIA.major[i][2],h:['home','','','','','',''][i]||''}));
+const cq=ear.q[Math.min(ear.i,9)],kr=cq?cq.root:0;const opts=EAR.mode==='type'?EAR_TYPES[EAR.lv].map(([a,l,h])=>({a,l,h})):EAR_KEY[EAR.lv].map(i=>{const [iv,q,rn]=DIA.major[i];return{a:i,l:NOTES[(kr+iv)%12]+q,h:rn,key:1}});
 const today=earDay(),streakTxt=EAR.days>0&&EAR.last?`${EAR.days} day${EAR.days>1?'s':''} in a row`:'Practice daily to build a streak';const bk=EAR.mode+EAR.lv;
 box.innerHTML=`<div class="earTop"><div class="mini" id="earMode"><button data-v="type" aria-pressed="${EAR.mode==='type'}">Chord type</button><button data-v="key" aria-pressed="${EAR.mode==='key'}">In the key</button><button data-v="play" aria-pressed="${EAR.mode==='play'}">Play it</button></div></div>
 <div class="earLv" id="earLv">${EAR_LV.map((l,i)=>`<button data-v="${i}" aria-pressed="${EAR.lv===i}">${l}</button>`).join('')}</div>
-<div class="earCard"><button id="earPlay" aria-label="Play the chord">▶</button><div id="earQ">${ear.i>=10?'':EAR.mode==='type'?'What kind of chord is this?':'You\'ll hear the key, then a chord. Which one?'}</div><div id="earFb"></div>
-<div class="earAns${opts.length===3||opts.length===6?' n3':''}" id="earAns">${opts.map(o=>`<button data-a="${o.a}">${o.l}${o.h?`<small>${o.h}</small>`:''}</button>`).join('')}</div>
+<div class="earCard"><button id="earPlay" aria-label="Play the chord">▶</button><div id="earQ">${ear.i>=10?'':EAR.mode==='type'?'What kind of chord is this?':'Which chord do you hear?'}</div>${EAR.mode==='key'&&ear.i<10?`<div class="earKey"><span>Key</span> <b>${['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][kr]} major</b></div>`:''}<div id="earFb"></div>
+<div class="earAns${opts.length===3||opts.length===6?' n3':''}${EAR.mode==='key'?' keyed':''}" id="earAns">${opts.map(o=>`<button data-a="${o.a}">${o.key?`<b>${o.l}</b>`:o.l}${o.h?`<small>${o.h}</small>`:''}</button>`).join('')}</div>
 <div class="earDots">${ear.q.map((_,i)=>`<i class="${ear.res[i]===true?'ok':ear.res[i]===false?'no':i===ear.i?'cur':''}"></i>`).join('')}</div></div>
 <div class="earStats"><span>Score <b>${ear.hits}/${Math.min(ear.i+(ear.answered?1:0),10)}</b>${ear.streak>1?` · 🔥 ${ear.streak}`:''}</span><span>Best <b>${EAR.best[bk]!=null?EAR.best[bk]+'/10':'—'}</b></span></div>
 <p class="hint" style="text-align:center">${streakTxt}</p>${IOS?'<p class="hint" style="text-align:center">No sound? Turn off silent mode and turn the volume up.</p>':''}`;
-if(ear.i>=10)earFinish();
+if(EAR.mode==='key'&&ear.i<10&&typeof setSpell==='function')setSpell({r:kr,mode:'major'});if(ear.i>=10)earFinish();
 $('earPlay').onclick=()=>{if(ear.i>=10){earRound();buildEar();earPlayQ();return}earPlayQ()};
 $('earMode').onclick=e=>{const b=e.target.closest('[data-v]');if(!b||b.dataset.v===EAR.mode)return;EAR.mode=b.dataset.v;earSave();earRound();buildEar()};
 $('earLv').onclick=e=>{const b=e.target.closest('[data-v]');if(!b||+b.dataset.v===EAR.lv)return;EAR.lv=+b.dataset.v;earSave();earRound();buildEar()};
@@ -1375,7 +1377,7 @@ const ES={
 'Search songs':'Buscar canciones','Search songs or chords':'Buscar canciones o acordes','Sections':'Secciones','Setlist':'Repertorio','Setlist name':'Nombre del repertorio','Setlists':'Repertorios',
 'Settings':'Ajustes','Share link':'Compartir enlace','Show how to play this chord':'Ver cómo tocar este acorde','Shows up once a key is found.':'Aparece cuando se encuentra la tonalidad.',
 'Simple chords':'Acordes simples','Sing or hum. Shows your note and finds the key of your melody.':'Canta o tararea. Muestra tu nota y la tonalidad de tu melodía.',
-'Skip':'Saltar','Song title':'Título de la canción','No sound? Turn off silent mode and turn the volume up.':'¿No se oye? Quita el modo silencio y sube el volumen.','Minutes':'Minutos','Day streak':'Racha de días','This week':'Esta semana','Play for a few minutes and your week shows up here.':'Toca unos minutos y aquí verás tu semana.','Strum':'Rasgueo','Basic':'Básico','Folk':'Folk','Eighths':'Corcheas','Reggae':'Reggae','Waltz 3/4':'Vals 3/4','Let it ring':'Dejar sonar','Pop':'Pop','In tune ✓':'Afinado ✓','Guitar diagram':'Diagrama de guitarra','Songs':'Canciones','Start':'Empezar','Start listening':'Empezar a escuchar','Start tuner':'Encender afinador','Stop':'Detener','String':'Cuerda',
+'Skip':'Saltar','Song title':'Título de la canción','Which chord do you hear?':'¿Qué acorde escuchas?','No sound? Turn off silent mode and turn the volume up.':'¿No se oye? Quita el modo silencio y sube el volumen.','Minutes':'Minutos','Day streak':'Racha de días','This week':'Esta semana','Play for a few minutes and your week shows up here.':'Toca unos minutos y aquí verás tu semana.','Strum':'Rasgueo','Basic':'Básico','Folk':'Folk','Eighths':'Corcheas','Reggae':'Reggae','Waltz 3/4':'Vals 3/4','Let it ring':'Dejar sonar','Pop':'Pop','In tune ✓':'Afinado ✓','Guitar diagram':'Diagrama de guitarra','Songs':'Canciones','Start':'Empezar','Start listening':'Empezar a escuchar','Start tuner':'Encender afinador','Stop':'Detener','String':'Cuerda',
 'Strum or pick near the mic.':'Rasguea o puntea cerca del micrófono.','Strum, sing or play piano near your phone. The chord shows in the middle and the key appears below.':'Rasguea, canta o toca piano cerca del teléfono. El acorde aparece en el centro y la tonalidad abajo.',
 'Tap Start':'Toca Empezar','Tap Start and play':'Toca Empezar y a tocar','Tap Start and sing':'Toca Empezar y canta','Tap Start to tune':'Toca Empezar para afinar','Tap a chord':'Toca un acorde',
 'Tap a chord for the shape.':'Toca un acorde para ver cómo se pone.','Tap a chord to change it.':'Toca un acorde para cambiarlo.','Tap a chord to see the shape.':'Toca un acorde para ver cómo se pone.',
