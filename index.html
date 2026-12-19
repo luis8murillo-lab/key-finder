@@ -634,9 +634,12 @@ let PROF=PROFILES.guitar;
 function setProf(n){PROF=PROFILES[n]||PROFILES.guitar}
 const re=new Float64Array(N),im=new Float64Array(N),mag=new Float64Array(N/2);
 const HPN=7,hm=new Float64Array(N/2),hpTmp=new Float64Array(HPN);let hpRing=[];
-function resetHP(){hpRing=[]}
+function resetHP(){nzReset();hpRing=[]}
+const NZ={on:true,dom:new Uint8Array(N/2),v:new Float32Array(N/2),n:0,rise:1.004,over:1.6,keep:.1};function nzReset(){NZ.v.fill(0);NZ.n=0}
+function nzLearn(s){if(!NZ.on)return;for(let i=0;i<N;i++){re[i]=(s[i]||0)*hann[i];im[i]=0}fft(re,im);for(let k=1;k<N/2;k++){const m=Math.hypot(re[k],im[k]);let z=NZ.v[k];if(NZ.n===0||z<1e-9)z=m;else if(m<z)z+=(m-z)*.3;else z*=NZ.rise;NZ.v[k]=z}NZ.n++}
 function analyze(s,off,sr,learn){
 for(let i=0;i<N;i++){re[i]=(s[off+i]||0)*hann[i];im[i]=0}fft(re,im);for(let k=0;k<N/2;k++)mag[k]=Math.hypot(re[k],im[k]);
+if(NZ.on){const r=NZ.rise;for(let k=1;k<N/2;k++){const m=mag[k];let z=NZ.v[k];if(NZ.n===0||z<1e-9)z=m;else if(m<z)z+=(m-z)*.3;else z*=r;NZ.v[k]=z;const c=m-NZ.over*z;NZ.dom[k]=c<m*.5?1:0;mag[k]=Math.max(c,m*NZ.keep)}NZ.n++}
 const k0=Math.max(2,Math.floor(Math.min(38,PROF.lo)*N/sr)),k1=Math.min(N/2-2,Math.ceil(PROF.hi*N/sr));
 let src=mag;if(PROF.hpss){const cp=new Float32Array(k1+2);for(let k=0;k<k1+2;k++)cp[k]=mag[k];hpRing.push(cp);if(hpRing.length>HPN)hpRing.shift();const n=hpRing.length;
 if(n>=3){for(let k=k0-1;k<=k1+1;k++){for(let r=0;r<n;r++)hpTmp[r]=hpRing[r][k];const a=Array.prototype.slice.call(hpTmp,0,n).sort((x,y)=>x-y);hm[k]=Math.min(a[n>>1],mag[k])}src=hm}}
@@ -647,7 +650,7 @@ for(let k=k0;k<=k1;k++){const m=src[k];if(m<=floor||m<=src[k-1]||m<src[k+1])cont
 const a=Math.log(src[k-1]+1e-12),b=Math.log(m),c=Math.log(src[k+1]+1e-12),den=a-2*b+c,p=den<0?.5*(a-c)/den:0;
 const f=(k+p)*sr/N;if(f<38)continue;const midi=12*Math.log2(f/440)+69;
 if(learn&&f>=80&&m>mx*.1){const dev=midi-Math.round(midi);T.x+=m*Math.cos(2*Math.PI*dev);T.y+=m*Math.sin(2*Math.PI*dev);T.w+=m}
-if(f<=260){lows.push([midi,m]);if(m>lowMx)lowMx=m}
+if(f<=260&&!(NZ.on&&NZ.dom[k])){lows.push([midi,m]);if(m>lowMx)lowMx=m}
 if(f>=PROF.lo&&f<=PROF.hi)ch[pcOf(midi-sh)]+=Math.sqrt(m)*PROF.w(f)}
 let bass=-1,bw=0;for(const [midi,m] of lows){if(m>=lowMx*.35&&m>=mx*.08){bass=pcOf(midi-sh);bw=m/mx;break}}
 let cm=0;for(const v of ch)cm=Math.max(cm,v);if(cm>0)for(let i=0;i<12;i++)ch[i]/=cm;
@@ -765,7 +768,7 @@ function setStatus(t,err){const s=$('status');s.textContent=t;s.classList.toggle
 function setMeter(n,t){[...$('meter').children].forEach((m,i)=>m.classList.toggle('on',i<n));$('confTxt').textContent=t}
 function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;t.classList.remove('show');void t.offsetWidth;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},4200)}
 function showTuning(){const c=T.cents,el=$('tune');if(Math.abs(c)<6){el.textContent='In tune';el.classList.remove('off')}else{el.textContent=`${Math.abs(Math.round(c))}¢ ${c<0?'flat':'sharp'} · auto-corrected`;el.classList.add('off')}}
-function resetRead(){if(typeof tempoReset==='function')tempoReset();if(typeof setSpell==='function')setSpell(null);tr.reset();resetTune();hist=[];tones=new Set();bassPc=-1;const c=$('chord');c.textContent='—';c.className='chord idle nox';delete c.dataset.raw;c.style.fontSize='';c.style.backgroundImage='';setKh(220);$('ctag').textContent='Play something';$('key').textContent='—';$('keySub').textContent='Play for 10–20 seconds for a steady read.';$('tune').textContent='Tuning: listening';$('tune').classList.remove('off');setMeter(0,'Listening for a key');renderHist();renderDia();drawRing(tr.sm)}
+function resetRead(){nzReset();if(typeof tempoReset==='function')tempoReset();if(typeof setSpell==='function')setSpell(null);tr.reset();resetTune();hist=[];tones=new Set();bassPc=-1;const c=$('chord');c.textContent='—';c.className='chord idle nox';delete c.dataset.raw;c.style.fontSize='';c.style.backgroundImage='';setKh(220);$('ctag').textContent='Play something';$('key').textContent='—';$('keySub').textContent='Play for 10–20 seconds for a steady read.';$('tune').textContent='Tuning: listening';$('tune').classList.remove('off');setMeter(0,'Listening for a key');renderHist();renderDia();drawRing(tr.sm)}
 function showChord(t,name){tones=new Set(t.iv.map(i=>(t.root+i)%12));const sl=name.includes('/');bassPc=sl?NOTES.indexOf(name.split('/')[1]):-1;
 const c=$('chord');c.className='chord col nox'+(name.length>4?' long':'')+(name.length>6?' xlong':'');setBig(c,name,bigW.chord());void c.offsetWidth;c.classList.add('pop');setTimeout(()=>c.classList.remove('pop'),150);
 const tc=t.iv.map(i=>col(t.root+i));c.style.backgroundImage=`linear-gradient(110deg,${tc.join(',')})`;
@@ -775,7 +778,7 @@ let confSm=0;
 function showConf(m,reset){confSm=reset?Math.min(m,.1):confSm*.96+m*.04;const c=confSm;const lv=c>.24?4:c>.14?3:c>.06?2:1;setMeter(lv,['','Still unsure','Likely','Confident','Very confident'][lv])}
 
 function process(dt){an.getFloatTimeDomainData(buf);if(mode==='tuner'){tunerStep(rms(buf,0));return}const sr=ctx.sampleRate,level=rms(buf,0),thr=.06*Math.pow(.62,+$('sens').value);
-if(level<thr){tempoTick();tr.quiet();drawRing(tr.sm);if(!player)setStatus('Listening… play something.');return}
+if(level<thr){nzLearn(buf);tempoTick();tr.quiet();drawRing(tr.sm);if(!player)setStatus('Listening… play something.');return}
 if(!player)setStatus('Hearing you.');
 tempoTick();decayTune(.985);let a;if(inst==='voice'){a=voiceFrame();if(!a){drawRing(tr.sm);return}}else a=analyze(buf,0,sr,true);const ev=tr.step(a,level,dt);
 if(ev.chord&&inst!=='voice'){showChord(ev.chord.t,ev.chord.name);logChord(ev.chord.name,tr.t);if(pa)paOnChord(ev.chord.name);if(pi&&pi.on)piOnChord(ev.chord.name)}sessEnd=tr.t;
