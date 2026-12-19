@@ -3,335 +3,311 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d0e11">
+<meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
 <title>Key Finder</title>
-<meta name="claude:search" content="A live key and chord finder for musicians. A glowing circle of fifths lights up the notes it hears, with the current chord in the center and the song's key below. It also lists the chords that fit the key, recent chords, and can analyze a recording. Similar to a tuner or key-finder app.">
+<meta name="claude:search" content="A minimal live key and chord finder for musicians. It listens through the microphone and shows the current chord in large type over a thin circle of fifths, the song's key, a guitar tuner, saved chord charts with play-along, and capo and transpose tools. Clean monochrome design with a bottom tab bar, similar to a tuner or key-finder app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--kh:220;--bg:#0d0e11;--card:#17191e;--card2:#1f2229;--line:#2a2e37;--ink:#f4f5f7;--mute:#8b909c;--acc:#ff3b30;--acc-soft:rgba(255,59,48,.16);--key:#e9ebef}
+:root{color-scheme:light dark;--kh:0;
+--bg:light-dark(#fafafa,#0b0b0c);--s1:light-dark(#ffffff,#141416);--s2:light-dark(#f1f1f3,#1c1c1f);--line:light-dark(#e6e6e9,#26262a);--line2:light-dark(#d4d4d8,#3a3a40);
+--ink:light-dark(#0b0b0c,#f5f5f6);--ink2:light-dark(#3a3a40,#c9c9ce);--mute:light-dark(#8a8a93,#7c7c85);--faint:light-dark(#c4c4ca,#3b3b41);
+--acc:#ff5a36;--good:#22c55e;--band:light-dark(rgba(11,11,12,.045),rgba(255,255,255,.05))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{margin:0;background:radial-gradient(120% 60% at 50% 12%,hsl(var(--kh) 85% 45% / .28),transparent 62%),radial-gradient(90% 50% at 100% 100%,hsl(calc(var(--kh) + 150) 80% 45% / .14),transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(120px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
-h1,h2,.disp{font-family:Archivo,Inter,sans-serif}
-h2{font-size:15px;font-weight:600;color:var(--mute);margin:0 0 12px;font-family:Inter,sans-serif}
-.wrap{max-width:560px;margin:0 auto;padding:0 18px}
-button{font:600 16px Inter,sans-serif;cursor:pointer;border:0;color:var(--ink)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(150px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+h1,h2,h3,.disp{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em}
+h2{font:600 13px Inter,sans-serif;letter-spacing:0;color:var(--mute);margin:0 0 12px}
+.wrap{max-width:520px;margin:0 auto;padding:0 20px}
+button{font:500 15px Inter,sans-serif;cursor:pointer;border:0;background:none;color:var(--ink)}
+button:focus-visible,input:focus-visible,label:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:8px}
+.chip{font:600 17px "Inter Tight",Inter,sans-serif;letter-spacing:-.01em;color:var(--ink);background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;transition:background .15s,color .15s,border-color .15s}
+.chip small{display:block;font:500 11px Inter,sans-serif;color:var(--mute);margin-top:1px;letter-spacing:0}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chip.on small{color:var(--bg);opacity:.6}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--s1);color:var(--ink);font-weight:500}
+.btn2.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{color:var(--mute);font-size:14px;padding:16px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
+.strip .chip{flex:none;min-width:58px;padding:9px 14px}
+.lbl{font-size:13px;color:var(--mute)}
+.hint{color:var(--mute);font-size:13px;margin:10px 0 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body data-tab="listen">
 
 <style>
-.top{display:flex;align-items:center;justify-content:space-between;padding-block:16px 4px}
-.brand{display:flex;align-items:center;gap:10px;font:800 20px Archivo,sans-serif;letter-spacing:-.01em}
-.brand i{width:28px;height:28px;border-radius:9px;background:conic-gradient(from 200deg,#ff3b30,#ff9f0a,#ffd60a,#34c759,#0a84ff,#bf5af2,#ff3b30);display:grid;place-items:center}
-.brand svg{width:16px;height:16px}
-.live{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:7px}
-.live b{width:8px;height:8px;border-radius:50%;background:#444a55}
-.live.on b{background:hsl(var(--kh) 90% 60%);box-shadow:0 0 0 4px hsl(var(--kh) 90% 60% / .2);animation:pulse 1.4s infinite}
-@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(255,59,48,0)}}
+.top{display:flex;align-items:center;justify-content:space-between;height:60px;position:relative}
+.brand{font:700 18px "Inter Tight",sans-serif;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.brand i{width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.tr{display:flex;align-items:center;gap:6px}
+.live{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;padding-right:4px}
+.live b{width:6px;height:6px;border-radius:50%;background:var(--faint)}
+.live.on b{background:var(--acc);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink2)}
+.icon svg{width:20px;height:20px}
+#sensPanel{position:absolute;top:56px;right:0;z-index:30;width:min(280px,calc(100vw - 40px));background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:13px;color:var(--mute);box-shadow:0 20px 40px rgba(0,0,0,.18)}
+#sensPanel input{width:100%;accent-color:var(--ink);height:36px}
+#sensPanel .lab{display:flex;justify-content:space-between;font-size:11px}
 </style>
-<div id="toast" role="status" hidden></div>
 <header class="wrap top">
-<div class="brand"><i><svg viewBox="0 0 16 16" fill="#fff"><path d="M6 2v8.3A2.5 2.5 0 1 0 7.5 12.6V5h4V2z"/></svg></i>Key Finder</div>
-<div class="live" id="live"><b></b><span id="liveTxt">Mic off</span></div>
+<div class="brand"><i></i>Key Finder</div>
+<div class="tr">
+<div class="live" id="live"><b></b><span id="liveTxt">Off</span></div>
+<button class="icon" id="sensBtn" aria-label="Mic sensitivity" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+</div>
+<div id="sensPanel" hidden>Mic sensitivity<input type="range" id="sens" min="1" max="10" value="5"><div class="lab"><span>Noisy room</span><span>Quiet playing</span></div></div>
 </header>
+
+<main>
+<!-- LISTEN -->
 <style>
-#modeSeg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;margin:10px auto 0;max-width:280px}
-#modeSeg button{min-height:38px;border-radius:999px;background:none;color:var(--mute);font-size:15px}
-#modeSeg button[aria-pressed=true]{background:hsl(var(--kh) 70% 45% / .4);color:var(--ink)}
-[data-mode=tuner] .chordsOnly{display:none!important}
-body:not([data-mode=tuner]) .tunerOnly{display:none!important}
-#tuner{--h:140;text-align:center;padding-top:8px}
-#tuner svg{width:min(100%,360px);display:block;margin:0 auto}
-#needle{transition:transform .12s ease-out}
-#needle line{stroke:hsl(var(--h) 90% 62%)}#needle circle{fill:hsl(var(--h) 90% 62%)}
-#tuner.good #needle line{stroke:#34c759}#tuner.good #needle circle{fill:#34c759}
-.tnRow{display:flex;justify-content:center;align-items:baseline;gap:4px;margin-top:-28px}
-#tnNote{font:900 96px/1 Archivo,sans-serif;color:hsl(var(--h) 90% 70%)}#tuner.good #tnNote{color:#34c759}
-#tnOct{font:700 22px Archivo,sans-serif;color:var(--mute)}
-#tnCents{font:700 20px Inter,sans-serif;color:var(--ink);margin-top:4px}
-#tnHint{color:var(--mute);margin:6px 0 2px;font-size:16px;min-height:24px}#tuner.good #tnHint{color:#34c759;font-weight:600}
-#tnHz{color:#5f6572;font-size:13px}
-#strs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:20px 0 0}
-#strs button{min-height:48px;border-radius:12px;background:var(--card);border:1px solid var(--line);font:800 17px Archivo,sans-serif;color:hsl(var(--h,220) 85% 72%)}
-#strs button[data-s="-1"]{font:600 13px Inter,sans-serif;color:var(--mute)}
-#strs button[aria-pressed=true]{border-color:hsl(var(--h,220) 85% 60%);background:hsl(var(--h,220) 70% 45% / .25)}
-#strs button.near{box-shadow:0 0 0 2px hsl(var(--h,220) 90% 60%)}
-.lvl{width:160px;height:6px;border-radius:3px;background:var(--card2);margin:12px auto 0;overflow:hidden}#tnLvl{display:block;height:100%;width:0;background:hsl(var(--h) 80% 58%);transition:width .08s}.lvlL{font-size:11px;color:#5f6572;margin-top:4px}
-.tnNote2{color:#5f6572;font-size:13px;margin-top:10px}
+[data-page]{display:none}
+body[data-tab=listen] [data-page=listen],body[data-tab=tuner] [data-page=tuner],body[data-tab=songs] [data-page=songs],body[data-tab=tools] [data-page=tools]{display:block}
+#instSeg{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:4px}
+#instSeg button{min-height:34px;padding:0 12px;border-radius:999px;color:var(--mute);font-size:14px}
+#instSeg button[aria-pressed=true]{background:var(--s2);color:var(--ink)}
+#instTip{text-align:center;font-size:12px;color:var(--mute);margin:6px 0 0;min-height:18px}
+.stage{position:relative;margin:8px auto 0;width:min(100%,380px);aspect-ratio:1}
+.stage svg{width:100%;height:100%;display:block;overflow:visible}
+#ring>circle{stroke:var(--line)}
+#arc{fill:var(--band);stroke:none;transition:opacity .4s}
+.node circle.base{fill:var(--bg);stroke:var(--line);stroke-width:1;transition:fill .15s,stroke .15s}
+.node circle.glow{fill:var(--ink)}
+.node text{font:500 14px Inter,sans-serif;fill:var(--mute);text-anchor:middle;dominant-baseline:central;transition:fill .15s}
+.node.inkey circle.base{stroke:var(--line2)}.node.inkey text{fill:var(--ink)}
+.node.out text{fill:var(--faint)}
+.node.tone circle.base{fill:var(--ink);stroke:var(--ink)}.node.tone text{fill:var(--bg);font-weight:600}
+.node.bass circle.base{stroke:var(--acc);stroke-width:2.5}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
+.chord{font:700 clamp(72px,24vw,112px)/.95 "Inter Tight",sans-serif;letter-spacing:-.045em;color:var(--ink)!important;background:none!important;transition:transform .15s}
+.chord.long{font-size:clamp(54px,17vw,84px)}.chord.xlong{font-size:clamp(42px,13vw,64px)}
+.chord.idle{color:var(--faint)!important;font-size:44px}.chord.pop{transform:scale(1.04)}
+.center .chord:not(.idle){pointer-events:auto;cursor:pointer}
+.ctag{font-size:13px;color:var(--mute);margin-top:8px}
+#status{text-align:center;color:var(--mute);font-size:13px;margin:0;min-height:20px}#status.err{color:var(--acc)}
+#eq{display:block;width:100%;height:44px;margin:10px 0 0;color:var(--ink);border:0 solid var(--line2)}
+.keyrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:2px 12px;padding:20px 0 18px;border-bottom:1px solid var(--line);margin-bottom:22px}
+.keyrow .lbl{grid-column:1/-1}
+#key{font:600 34px/1.05 "Inter Tight",sans-serif;letter-spacing:-.03em}
+.conf{text-align:right}
+.meter{display:flex;gap:3px;justify-content:flex-end;margin-bottom:6px}.meter i{width:14px;height:3px;border-radius:2px;background:var(--line)}.meter i.on{background:var(--ink)}
+#confTxt{font-size:12px;color:var(--mute)}
+#keySub,#tune{grid-column:1/-1;font-size:13px;color:var(--mute)}#tune.off{color:var(--acc)}
+.sec{margin-bottom:26px}
+.dia{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.hrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.hrow h2{margin:0}
+.link{font:600 13px Inter,sans-serif;color:var(--ink);padding:8px 0 8px 12px}
 </style>
+<section class="wrap" data-page="listen">
+<div id="instSeg" role="group" aria-label="Instrument"></div>
+<p id="instTip"></p>
+<div class="stage">
+<svg id="ring" viewBox="0 0 360 360" aria-label="Circle of fifths showing detected notes"></svg>
+<div class="center"><div class="chord idle" id="chord" role="button" aria-label="Show how to play this chord">—</div><div class="ctag" id="ctag">Tap Start and play</div></div>
+</div>
+<p id="status">Mic is off.</p>
+<canvas id="eq" aria-label="Live frequency bars"></canvas>
+<div class="keyrow">
+<div class="lbl">Key</div>
+<div id="key">—</div>
+<div class="conf"><div class="meter" id="meter"><i></i><i></i><i></i><i></i></div><div id="confTxt">Listening</div></div>
+<div id="keySub">Play for 10–20 seconds for a steady read.</div>
+<div id="tune">Tuning: listening</div>
+</div>
+<div class="sec"><h2 id="diaNote">Chords in this key</h2><div class="dia" id="dia"><div class="empty" style="grid-column:1/-1">Shows up once a key is found.</div></div></div>
+<div class="sec"><div class="hrow"><h2>Recent</h2><button class="link" id="saveSong">Save song</button></div><div class="strip" id="hist"><div class="empty" style="flex:1">None yet.</div></div></div>
+</section>
+
+<!-- TUNER -->
 <style>
-#instSeg{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px;margin-top:10px;justify-content:center;flex-wrap:wrap}
-#instSeg button{min-height:36px;padding:0 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--mute);font-size:14px;flex:none}
-#instSeg button[aria-pressed=true]{color:var(--ink);border-color:hsl(var(--kh) 80% 60%);background:hsl(var(--kh) 70% 45% / .25)}
-#instTip{text-align:center;font-size:13px;color:#5f6572;margin:6px 0 0}
+#tuner{text-align:center;padding-top:12px}
+#tuner svg{width:min(100%,340px);display:block;margin:0 auto}
+#gArc{stroke:var(--s2)}
+#gTicks line{stroke:var(--line2)}#gTicks line:nth-child(11){stroke:var(--good)}
+#needle{transition:transform .12s ease-out}#needle line{stroke:var(--ink)}#needle circle{fill:var(--ink)}
+#tuner.good #needle line{stroke:var(--good)}#tuner.good #needle circle{fill:var(--good)}
+.tnRow{display:flex;justify-content:center;align-items:baseline;gap:2px;margin-top:-24px}
+#tnNote{font:700 104px/1 "Inter Tight",sans-serif;letter-spacing:-.05em}#tuner.good #tnNote{color:var(--good)}
+#tnOct{font:600 22px "Inter Tight",sans-serif;color:var(--mute)}
+#tnCents{font:600 17px Inter,sans-serif;margin-top:6px;font-variant-numeric:tabular-nums}
+#tnHint{color:var(--mute);margin:6px 0 2px;min-height:24px}#tuner.good #tnHint{color:var(--good);font-weight:600}
+#tnHz{color:var(--mute);font-size:12px}
+.lvl{width:120px;height:3px;border-radius:2px;background:var(--line);margin:14px auto 0;overflow:hidden}#tnLvl{display:block;height:100%;width:0;background:var(--ink);transition:width .08s}
+.lvlL{font-size:11px;color:var(--mute);margin-top:4px}
+#strs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:26px 0 0}
+#strs button{min-height:48px;border-radius:12px;background:var(--s1);border:1px solid var(--line);font:600 17px "Inter Tight",sans-serif;color:var(--ink)}
+#strs button[data-s="-1"]{font:500 12px Inter,sans-serif;color:var(--mute)}
+#strs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#strs button.near:not([aria-pressed=true]){border-color:var(--ink)}
 </style>
-<div class="wrap"><div id="modeSeg" role="group" aria-label="Mode"><button data-m="chords" aria-pressed="true">Chords</button><button data-m="tuner" aria-pressed="false">Tuner</button></div><div class="chordsOnly"><div id="instSeg" role="group" aria-label="Instrument"></div><p id="instTip"></p></div></div>
-<section class="wrap tunerOnly" id="tuner">
-<svg viewBox="0 0 300 190" aria-hidden="true"><path d="M 32 92 A 136 136 0 0 1 268 92" fill="none" stroke="#1f2229" stroke-width="22" stroke-linecap="round" transform="translate(0,0)"/><g id="gTicks"></g><g id="needle"><line x1="150" y1="160" x2="150" y2="40" stroke-width="5" stroke-linecap="round"/><circle cx="150" cy="160" r="10"/></g></svg>
+<section class="wrap" data-page="tuner" id="tuner">
+<svg viewBox="0 0 300 190" aria-hidden="true"><path id="gArc" d="M 32 92 A 136 136 0 0 1 268 92" fill="none" stroke-width="2"/><g id="gTicks"></g><g id="needle"><line x1="150" y1="160" x2="150" y2="44" stroke-width="3" stroke-linecap="round"/><circle cx="150" cy="160" r="7"/></g></svg>
 <div class="tnRow"><span id="tnNote">—</span><span id="tnOct"></span></div>
 <div id="tnCents">&nbsp;</div>
 <p id="tnHint">Tap Start to tune</p>
 <div id="tnHz">Standard tuning · A = 440 Hz</div>
 <div class="lvl" aria-hidden="true"><i id="tnLvl"></i></div><div class="lvlL">Mic level</div>
 <div id="strs" role="group" aria-label="String"></div>
-<p class="tnNote2">Auto picks the closest string. Tap a string to lock onto it.</p>
+<p class="hint">Auto picks the closest string. Tap a string to lock it.</p>
 </section>
 
+<!-- SONGS -->
 <style>
-.stage{position:relative;margin:6px auto 0;width:min(100%,400px);aspect-ratio:1}
-.stage svg{width:100%;height:100%;display:block;overflow:visible}
-.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
-.center .chord:not(.idle){pointer-events:auto;cursor:pointer}
-.chord{font:900 clamp(64px,22vw,104px)/.95 Archivo,sans-serif;letter-spacing:-.03em;color:var(--ink);transition:transform .15s}
-.chord.pop{transform:scale(1.06)}
-.chord.idle{color:#3a3f4a}
-.ctag{font-size:13px;color:var(--mute);margin-top:6px}
-.node circle.base{fill:var(--card);stroke:hsl(var(--h) 45% 32%);stroke-width:2;transition:fill .12s,stroke .12s}
-.node circle.glow{fill:hsl(var(--h) 95% 60%);transition:r .08s,opacity .08s}
-.node{transition:opacity .2s}.node.out{opacity:.45}
-.node text{font:600 15px Inter,sans-serif;fill:hsl(var(--h) 60% 72%);text-anchor:middle;dominant-baseline:central;transition:fill .12s}
-.node.inkey circle.base{stroke:hsl(var(--h) 85% 60%);stroke-width:2.5}
-.node.inkey text{fill:hsl(var(--h) 95% 82%)}
-.node.tone circle.base{fill:hsl(var(--h) 88% 56%);stroke:hsl(var(--h) 95% 75%)}
-.node.tone text{fill:#fff}
-#arc{fill:hsl(var(--kh) 90% 60% / .14);stroke:hsl(var(--kh) 90% 65% / .55);stroke-width:1.5;transition:opacity .3s}
-.chord.col{color:transparent;-webkit-background-clip:text;background-clip:text}
-#tune{font-size:13px;color:var(--mute);margin-top:6px}#tune.off{color:hsl(45 95% 65%)}
-.chord.long{font-size:clamp(52px,16vw,80px)}.chord.xlong{font-size:clamp(42px,12vw,64px)}
-.node.bass circle.base{stroke:#fff;stroke-width:3}
-#toast{z-index:40!important;position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:9;background:hsl(var(--kh) 80% 50%);color:#fff;font-weight:600;font-size:15px;padding:12px 18px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.4);white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
-#toast.show{animation:drop .35s ease-out}@keyframes drop{from{opacity:0;transform:translate(-50%,-14px)}}
-#status{text-align:center;color:var(--mute);font-size:14px;margin:4px 0 0;min-height:21px}
-#status.err{color:var(--acc)}
-</style>
-<section class="wrap chordsOnly">
-<div class="stage">
-<svg id="ring" viewBox="0 0 360 360" aria-label="Circle of fifths showing detected notes"></svg>
-<div class="center"><div class="chord idle" id="chord" role="button" aria-label="Show how to play this chord">—</div><div class="ctag" id="ctag">Tap Start and play</div></div>
-</div>
-<p id="status">Mic is off.</p>
-</section>
-
-<style>
-.keycard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;margin-top:16px}
-.klbl{font-size:13px;color:var(--mute)}
-.kval{font:800 30px/1.1 Archivo,sans-serif;letter-spacing:-.01em;color:hsl(var(--kh) 90% 74%)}
-.keycard{border-color:hsl(var(--kh) 60% 35% / .7);background:linear-gradient(135deg,hsl(var(--kh) 70% 40% / .18),var(--card) 60%)}
-.conf{grid-row:1/3;grid-column:2;text-align:right}
-.meter{display:flex;gap:4px;justify-content:flex-end;margin-bottom:6px}
-.meter i{width:8px;height:22px;border-radius:3px;background:var(--card2)}
-.meter i.on{background:hsl(var(--kh) 90% 60%)}
-#keySub{font-size:13px;color:var(--mute)}
-#confTxt{font-size:13px;color:var(--mute)}
-</style>
-<section class="wrap chordsOnly">
-<div class="card keycard">
-<div class="klbl">Key</div>
-<div class="conf"><div class="meter" id="meter"><i></i><i></i><i></i><i></i></div><div id="confTxt">Listening for a key</div></div>
-<div class="kval" id="key">—</div>
-<div id="keySub" style="grid-column:1/3">Play for 10–20 seconds for a steady read.</div>
-<div id="tune" style="grid-column:1/3">Tuning: listening</div>
-</div>
-</section>
-
-<style>
-.sec{margin-top:24px}
-.dia{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.chip{font-family:inherit;cursor:pointer;--h:220;color:hsl(var(--h) 90% 76%);background:linear-gradient(160deg,hsl(var(--h) 70% 45% / .16),var(--card) 70%);border:1px solid hsl(var(--h) 55% 38% / .8);border-radius:14px;padding:10px 6px;text-align:center;font:800 19px Archivo,sans-serif;transition:background .12s,border-color .12s}
-.chip small{display:block;font:500 12px Inter,sans-serif;color:var(--mute);margin-top:2px}
-.chip.on{background:hsl(var(--h) 85% 55%);border-color:hsl(var(--h) 95% 72%);color:#fff;box-shadow:0 6px 18px hsl(var(--h) 85% 50% / .35)}
-.chip.on small{color:rgba(255,255,255,.8)}
-.empty{color:var(--mute);font-size:14px;background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:14px;text-align:center}
-.strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none}
-.strip::-webkit-scrollbar{display:none}
-.strip .chip{flex:none;min-width:64px;font-size:17px;padding:10px 14px}
-.strip .chip:not(.on){opacity:.85}
-.strip .chip.on{box-shadow:none}
-</style>
-<section class="wrap sec chordsOnly">
-<h2 id="diaNote">Chords in this key</h2>
-<div class="dia" id="dia"><div class="empty" style="grid-column:1/-1">Shows up once a key is found.</div></div>
-</section>
-<section class="wrap sec chordsOnly">
-<div class="hrow"><h2>Recent chords <span class="tap">· tap for the shape</span></h2><button class="btn2 sm" id="saveSong">Save song</button></div>
-<div class="strip" id="hist"><div class="empty" style="flex:1">None yet.</div></div>
-</section>
-
-<style>
-.tap{font-weight:400;color:#5f6572}
-.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px}
-.seg button{min-height:42px;border-radius:10px;background:none;color:var(--mute);font-size:15px}
-.seg button[aria-pressed=true]{background:hsl(var(--kh) 70% 45% / .35);color:var(--ink)}
-.capo{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
-.capo .ch{display:flex;flex-direction:column;margin-bottom:10px}.capo b{font:800 20px Archivo,sans-serif}.capo span{color:var(--mute);font-size:14px}
-.row4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.row4 .chip{font-size:17px;padding:8px 4px}
-.hint{color:var(--mute);font-size:13px;margin:8px 0 0}
-.tp{display:flex;align-items:center;gap:12px;justify-content:center}
-.btn2.sq{width:52px;height:52px;padding:0;justify-content:center;font-size:24px;border-radius:14px}
-.tpv{text-align:center;min-width:120px}.tpv b{display:block;font:800 32px Archivo,sans-serif}.tpv span{font-size:13px;color:var(--mute)}
-.tpk{text-align:center;margin:10px 0 4px;color:var(--mute)}
-.lbl2{font-size:13px;color:var(--mute);margin:12px 0 6px}
-#toolBody .btn2{margin-top:10px}
-</style>
-<style>
-.hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.hrow h2{margin:0}
-.btn2.sm{min-height:40px;padding:0 14px;font-size:14px;background:hsl(var(--kh) 70% 45% / .3);border-color:hsl(var(--kh) 70% 55% / .5)}
-.songs{display:flex;flex-direction:column;gap:10px}
-.song{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px;background:linear-gradient(135deg,hsl(var(--h) 70% 40% / .2),var(--card) 55%);border:1px solid hsl(var(--h) 55% 38% / .7);border-radius:16px;padding:14px 16px;font-family:inherit}
-.song .sn{font:800 18px Archivo,sans-serif;color:var(--ink)}.song .sm{font-size:13px;color:var(--mute)}
-.song .sp{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.song .sp i{font-style:normal;font-weight:700;font-size:13px;padding:3px 9px;border-radius:999px;background:hsl(var(--h) 80% 50% / .2);color:hsl(var(--h) 90% 75%)}
-</style>
-<section class="wrap sec chordsOnly">
-<h2>My songs</h2>
-<div class="songs" id="songs"></div>
-</section>
-
-<section class="wrap sec chordsOnly">
-<h2>Tools</h2>
-<div class="seg" role="group" aria-label="Tool"><button data-tool="capo" aria-pressed="true">Capo helper</button><button data-tool="transpose" aria-pressed="false">Transpose</button></div>
-<div id="toolBody"></div>
-</section>
-
-<style>
-.rec h3{font:800 18px Archivo,sans-serif;margin:0 0 4px}
-.rec p{color:var(--mute);font-size:14px;margin:0 0 14px}
-.pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.btn2{background:var(--card2);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 18px;display:inline-flex;align-items:center;gap:8px}
+.ptitle{font:700 30px "Inter Tight",sans-serif;letter-spacing:-.03em;margin:8px 0 18px}
+.songs{display:flex;flex-direction:column}
+.song{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:16px 0;border-bottom:1px solid var(--line);font-family:inherit;width:100%}
+.song .sn{font:600 18px "Inter Tight",sans-serif;letter-spacing:-.02em;color:var(--ink)}.song .sm{font-size:13px;color:var(--mute)}
+.song .sp{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.song .sp i{font-style:normal;font-weight:600;font-size:12px;padding:3px 8px;border-radius:6px;background:var(--s2);color:var(--ink2)}
+.rec{margin-top:30px;padding:18px;border-radius:16px;background:var(--s1);border:1px solid var(--line)}
+.rec h3{font-size:17px;margin:0 0 4px}.rec p{color:var(--mute);font-size:13px;margin:0 0 14px}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
 #file{position:absolute;width:1px;height:1px;opacity:0}
-#fstat{font-size:14px;color:var(--mute);margin-top:12px}
-#tl{margin-top:12px}
-#tl .chip{font-size:16px}
-.foot{color:#5f6572;font-size:13px;margin-top:22px;text-align:center}
+#fstat{font-size:13px;color:var(--mute);margin-top:12px}
+#tl{margin-top:10px}#tl .chip{font-size:15px}
 </style>
-<section class="wrap sec chordsOnly">
-<div class="card rec">
+<section class="wrap" data-page="songs">
+<h1 class="ptitle">Songs</h1>
+<div class="songs" id="songs"></div>
+<div class="rec">
 <h3>Analyze a recording</h3>
-<p>Pick a voice memo or song. You'll get the key, a chord timeline, and playback with the live readout.</p>
-<div class="pick">
-<label class="btn2" for="file">Choose audio file</label>
-<input type="file" id="file" accept="audio/*,video/*">
-<button class="btn2" id="play" hidden>▶ Play with readout</button>
-<button class="btn2" id="saveFile" hidden>Save as song</button>
-</div>
+<p>Pick a voice memo or song file for its key and chord timeline.</p>
+<div class="pick"><label class="btn2" for="file" tabindex="0">Choose audio file</label><input type="file" id="file" accept="audio/*,video/*"><button class="btn2" id="play" hidden>▶ Play with readout</button><button class="btn2" id="saveFile" hidden>Save as song</button></div>
 <div id="fstat"></div>
 <div class="strip" id="tl"></div>
 </div>
-<p class="foot">Best with clear chords and a quiet room. Major keys and their relative minors share notes, so they can swap. Tuning is detected and corrected automatically.</p>
 </section>
 
+<!-- TOOLS -->
 <style>
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--s2);border-radius:12px;padding:3px;margin-bottom:18px}
+.seg button{min-height:38px;border-radius:10px;color:var(--mute);font-size:14px}
+.seg button[aria-pressed=true]{background:var(--s1);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.capo{padding:16px 0;border-bottom:1px solid var(--line)}
+.capo .ch{display:flex;flex-direction:column;margin-bottom:10px}.capo b{font:600 20px "Inter Tight",sans-serif;letter-spacing:-.02em}.capo span{color:var(--mute);font-size:13px}
+.row4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.row4 .chip{font-size:16px;padding:8px 4px}
+.tp{display:flex;align-items:center;gap:16px;justify-content:center}
+.btn2.sq{width:52px;height:52px;padding:0;font-size:22px;border-radius:50%}
+.tpv{text-align:center;min-width:120px}.tpv b{display:block;font:700 36px "Inter Tight",sans-serif;letter-spacing:-.03em}.tpv span{font-size:12px;color:var(--mute)}
+.tpk{text-align:center;margin:12px 0 4px;color:var(--mute);font-size:14px}.tpk b{color:var(--ink)!important}
+.lbl2{font-size:12px;color:var(--mute);margin:16px 0 6px}
+#toolBody .btn2{margin-top:12px}
+</style>
+<section class="wrap" data-page="tools">
+<h1 class="ptitle">Tools</h1>
+<div class="seg" role="group" aria-label="Tool"><button data-tool="capo" aria-pressed="true">Capo</button><button data-tool="transpose" aria-pressed="false">Transpose</button></div>
+<div id="toolBody"></div>
+</section>
+</main>
+
+<!-- DOCK + TABS -->
+<style>
+.dock{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:6;display:flex;justify-content:center;padding:0 20px 12px;pointer-events:none}
+body[data-tab=songs] .dock,body[data-tab=tools] .dock{display:none}
+#go{pointer-events:auto;min-height:52px;padding:0 26px;border-radius:999px;background:var(--ink);color:var(--bg);font:600 16px Inter,sans-serif;display:flex;align-items:center;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#go.stop{background:var(--s1);color:var(--ink);border:1px solid var(--line)}
+#go.stop::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);animation:pulse 1.6s infinite}
+#go svg{width:18px;height:18px}#go.stop svg{display:none}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:7;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+.tabs button{height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mute);font-size:11px;font-weight:500}
+.tabs svg{width:22px;height:22px}
+.tabs button[aria-current=page]{color:var(--ink)}
+</style>
+<div class="dock"><button id="go"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg><span id="goTxt">Start listening</span></button></div>
+<nav class="tabs" aria-label="Sections"><div class="in">
+<button data-tab="listen" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4"/></svg>Listen</button>
+<button data-tab="tuner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 16a8 8 0 0 1 16 0"/><path d="M12 16l4-6"/></svg>Tuner</button>
+<button data-tab="songs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Songs</button>
+<button data-tab="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--bg)"/><circle cx="15" cy="12" r="2" fill="var(--bg)"/><circle cx="7" cy="18" r="2" fill="var(--bg)"/></svg>Tools</button>
+</div></nav>
+
+<!-- OVERLAYS -->
+<style>
+#toast{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);font-weight:500;font-size:14px;padding:11px 16px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.25);white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
+#toast.show{animation:drop .3s ease-out}@keyframes drop{from{opacity:0;transform:translate(-50%,-10px)}}
+.ov{position:fixed;inset:0;background:var(--bg);overflow:auto;transform:translateY(100%);transition:transform .25s cubic-bezier(.2,.8,.2,1);padding:calc(8px + env(safe-area-inset-top)) 0 calc(30px + env(safe-area-inset-bottom))}
+.ov.open{transform:none}
+.ovTop{display:flex;align-items:center;justify-content:space-between;height:56px}
+.x{width:40px;height:40px;border-radius:50%;background:var(--s2);font-size:16px;display:grid;place-items:center}
+#chartView{z-index:18}
+#cvTitle{width:100%;background:transparent;border:0;color:var(--ink);font:700 28px "Inter Tight",sans-serif;letter-spacing:-.03em;padding:4px 0;border-bottom:1px solid transparent}
+#cvTitle:focus{outline:none;border-color:var(--line)}
+#cvMeta{color:var(--mute);font-size:14px;margin:6px 0 4px}
+.cvTp{display:flex;align-items:center;gap:10px;margin:14px 0 18px}.cvTp span{min-width:100px;text-align:center;color:var(--mute);font-size:13px}.cvTp .btn2{width:40px;height:40px;padding:0;min-height:40px}
+.bar{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.bar.has-rep{margin-top:20px}
+.cell{min-width:0;min-height:56px;border-radius:12px;font:600 20px "Inter Tight",sans-serif;letter-spacing:-.02em;color:var(--ink);background:var(--s1);border:1px solid var(--line)}
+.rep{position:absolute;top:-18px;right:0;font:600 11px Inter,sans-serif;color:var(--mute)}
+#cvPlay{width:100%;min-height:52px;margin:16px 0 0;font-size:16px}
+.cvAct{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#cvDel{color:var(--acc)}
+#cvCopyBox{width:100%;height:160px;margin-top:12px;background:var(--s1);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:13px/1.4 ui-monospace,monospace}
+#paView{z-index:22;display:flex;flex-direction:column}
+#paView .wrap{width:100%;display:flex;flex-direction:column;flex:1}
+#paTitle{font:600 16px "Inter Tight",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.paTrack{height:2px;background:var(--line);margin:6px 0 8px}#paBar{height:100%;width:0;background:var(--ink);transition:width .25s}
+#paPos{font-size:12px;color:var(--mute)}
+.paMid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:360px}
+#paNow{font:700 clamp(110px,38vw,180px)/1 "Inter Tight",sans-serif;letter-spacing:-.05em;color:var(--ink)!important;background:none!important;cursor:pointer}
+#paView.fin #paNow{font-size:80px}
+#paStat{font-size:17px;color:var(--mute);margin-top:12px;font-weight:500}#paStat.ok{color:var(--good)}
+#paNext{display:flex;gap:8px;justify-content:center;margin-top:30px}#paNext .chip{min-width:70px}
+#paMic{font-size:12px;color:var(--mute);text-align:center;margin:10px 0}
+#paFoot,.paFin{display:grid;grid-template-columns:1fr 1fr;gap:8px}.paFin{grid-template-columns:1fr}
 #sheet{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,0);transition:background .2s;display:flex;align-items:flex-end;justify-content:center}
-#sheet.open{background:rgba(0,0,0,.55)}
-.sh{width:min(100%,560px);max-height:92vh;overflow:auto;background:#15171c;border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .22s ease-out}
+#sheet.open{background:rgba(0,0,0,.4)}
+.sh{width:min(100%,520px);max-height:92vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:10px 22px calc(22px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 #sheet.open .sh{transform:none}
-.grab{width:40px;height:5px;border-radius:3px;background:#3a3f4a;margin:0 auto 10px}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line2);margin:0 auto 12px}
 .shTop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-#shName{font:900 52px/1 Archivo,sans-serif;color:transparent;-webkit-background-clip:text;background-clip:text}
-#shFull{color:var(--mute);font-size:14px;margin-top:4px}
-#shClose{width:44px;height:44px;border-radius:50%;background:var(--card2);font-size:20px;flex:none}
-#shNotes{display:flex;gap:6px;margin:12px 0 4px}
-#shNotes span{padding:4px 10px;border-radius:999px;font-weight:600;font-size:14px;background:hsl(var(--h) 80% 50% / .2);color:hsl(var(--h) 90% 75%)}
+#shName{font:700 48px/1 "Inter Tight",sans-serif;letter-spacing:-.04em;color:var(--ink)!important;background:none!important}
+#shFull{color:var(--mute);font-size:13px;margin-top:6px}
+#shNotes{display:flex;gap:6px;margin:14px 0 4px}#shNotes span{padding:3px 9px;border-radius:6px;font-weight:600;font-size:13px;background:var(--s2);color:var(--ink2)}
 .gwrap{display:flex;flex-direction:column;align-items:center;margin-top:6px}
-.gtr{width:min(70vw,230px);height:auto}
-.gtr .fn{fill:var(--mute);font:600 13px Inter,sans-serif}.gtr .mk{fill:var(--mute);font:600 16px Inter,sans-serif}.gtr .nn{fill:var(--mute);font:500 12px Inter,sans-serif}
-.vnav{display:flex;align-items:center;gap:12px;margin-top:6px}
-.vnav button{width:44px;height:44px;border-radius:50%;background:var(--card2);font-size:18px}.vnav button:disabled{opacity:.3}
-#shVoice{font-size:13px;color:var(--mute);min-width:150px;text-align:center}
-#shBass{font-size:13px;color:hsl(45 95% 65%);text-align:center;margin:8px 0 0;min-height:0}
-.plbl{font-size:13px;color:var(--mute);margin:16px 0 6px}
-.pno{width:100%;height:auto;display:block}.pno .pk{fill:#0d0e11;font:700 11px Inter,sans-serif}
+.gtr{width:min(66vw,220px);height:auto;color:var(--mute)}
+.gtr line{stroke:var(--line2)}.gtr .fn,.gtr .mk,.gtr .nn{fill:var(--mute);font-family:Inter,sans-serif}.gtr .fn{font-size:13px;font-weight:600}.gtr .mk{font-size:16px}.gtr .nn{font-size:12px}
+.gtr circle[stroke]{stroke:var(--mute)}
+.vnav{display:flex;align-items:center;gap:12px;margin-top:4px}.vnav button{width:40px;height:40px;border-radius:50%;background:var(--s2);font-size:18px}.vnav button:disabled{opacity:.3}
+#shVoice{font-size:12px;color:var(--mute);min-width:150px;text-align:center}
+#shBass{font-size:12px;color:var(--acc);text-align:center;margin:8px 0 0}
+.plbl{font-size:12px;color:var(--mute);margin:18px 0 6px}
+.pno{width:100%;height:auto;display:block}.pno .pk{fill:#fff;font:700 10px Inter,sans-serif}
 </style>
-<style>
-#chartView{position:fixed;inset:0;z-index:18;background:var(--bg);background-image:radial-gradient(120% 50% at 50% 0%,hsl(var(--kh) 85% 45% / .25),transparent 60%);overflow:auto;transform:translateY(100%);transition:transform .22s ease-out;padding:calc(12px + env(safe-area-inset-top)) 0 calc(30px + env(safe-area-inset-bottom))}
-#chartView.open{transform:none}
-.cvTop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-block:6px}
-#cvClose{width:44px;height:44px;border-radius:50%;background:var(--card2);font-size:20px;flex:none}
-#cvTitle{width:100%;background:transparent;border:0;border-bottom:2px solid var(--line);color:var(--ink);font:800 26px Archivo,sans-serif;padding:6px 0;border-radius:0}
-#cvTitle:focus{outline:none;border-color:hsl(var(--kh) 85% 60%)}
-#cvMeta{color:hsl(var(--kh) 85% 75%);font-size:15px;margin:10px 0 4px}
-.cvTp{display:flex;align-items:center;gap:10px;margin:12px 0 16px}.cvTp span{min-width:110px;text-align:center;color:var(--mute);font-size:14px}
-.bar{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px;padding:10px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
-.cell{min-width:0;min-height:54px;border-radius:12px;font:800 20px Archivo,sans-serif;color:hsl(var(--h) 90% 76%);background:hsl(var(--h) 75% 45% / .18);border:1px solid hsl(var(--h) 60% 45% / .6)}
-.rep{position:absolute;top:-11px;right:12px;font:800 13px Inter,sans-serif;color:#fff;background:hsl(var(--kh) 80% 48%);padding:3px 10px;border-radius:999px}
-.bar.has-rep{margin-top:18px}
-.cvAct{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
-.cvAct .btn2{flex:1 1 140px;justify-content:center}
-#cvSave{background:hsl(var(--kh) 80% 50%);border-color:transparent;color:#fff}
-#cvDel{color:#ff6b62}
-#cvCopyBox{width:100%;height:160px;margin-top:12px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:14px/1.4 ui-monospace,monospace}
-</style>
-<div id="chartView" hidden role="dialog" aria-modal="true" aria-label="Chord chart"><div class="wrap">
-<div class="cvTop"><span class="lbl">Chord chart</span><button id="cvClose" aria-label="Close chart">✕</button></div>
+<div id="toast" role="status" hidden></div>
+
+<div id="chartView" class="ov" hidden role="dialog" aria-modal="true" aria-label="Chord chart"><div class="wrap">
+<div class="ovTop"><span class="lbl">Chord chart</span><button class="x" id="cvClose" aria-label="Close chart">✕</button></div>
 <input id="cvTitle" aria-label="Song title" maxlength="80">
 <div id="cvMeta"></div>
-<div class="cvTp"><button class="btn2 sq" id="cvDown" aria-label="Transpose down">−</button><span id="cvShift">Original key</span><button class="btn2 sq" id="cvUp" aria-label="Transpose up">+</button></div>
+<div class="cvTp"><button class="btn2" id="cvDown" aria-label="Transpose down">−</button><span id="cvShift">Original key</span><button class="btn2" id="cvUp" aria-label="Transpose up">+</button></div>
 <div id="cvBody"></div>
-<p class="hint">Tap a chord for the shape. Repeats are grouped (×4 = play that line 4 times).</p>
-<button class="btn2" id="cvPlay" style="width:100%;justify-content:center;min-height:52px;margin-top:6px;background:hsl(var(--kh) 80% 50%);border-color:transparent;color:#fff;font-size:17px">▶ Play along</button>
-<div class="cvAct"><button class="btn2" id="cvSave" hidden>Save to my songs</button><button class="btn2" id="cvCopy">Copy chart text</button><button class="btn2" id="cvLink">Share link</button><button class="btn2" id="cvDel">Delete song</button></div>
+<p class="hint">Tap a chord for the shape.</p>
+<button class="btn2 pri" id="cvPlay">▶ Play along</button>
+<div class="cvAct"><button class="btn2" id="cvSave" hidden>Save to my songs</button><button class="btn2" id="cvCopy">Copy text</button><button class="btn2" id="cvLink">Share link</button><button class="btn2" id="cvDel">Delete</button></div>
 <textarea id="cvCopyBox" hidden readonly aria-label="Chart text"></textarea>
 </div></div>
 
-<style>
-#paView{position:fixed;inset:0;z-index:22;background:var(--bg);background-image:radial-gradient(110% 60% at 50% 30%,hsl(var(--kh) 85% 45% / .35),transparent 65%);transition:transform .22s ease-out,background-image .3s;transform:translateY(100%);display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 0 calc(20px + env(safe-area-inset-bottom))}
-#paView.open{transform:none}
-#paView .wrap{width:100%;display:flex;flex-direction:column;flex:1}
-.paTop{display:flex;justify-content:space-between;align-items:center;gap:10px}
-#paTitle{font:800 18px Archivo,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#paClose{width:44px;height:44px;border-radius:50%;background:var(--card2);font-size:20px;flex:none}
-.paTrack{height:6px;border-radius:3px;background:var(--card2);margin:14px 0 6px;overflow:hidden}#paBar{height:100%;width:0;background:hsl(var(--kh) 85% 58%);transition:width .25s}
-#paPos{font-size:13px;color:var(--mute)}
-.paMid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-#paNow{font:900 clamp(96px,34vw,170px)/1 Archivo,sans-serif;color:transparent;-webkit-background-clip:text;background-clip:text;background-color:var(--ink);cursor:pointer;transition:transform .15s}
-#paView.fin #paNow{color:var(--ink);font-size:96px}
-#paStat{font-size:20px;color:var(--mute);margin-top:10px;font-weight:600}#paStat.ok{color:#34c759}
-#paNext{display:flex;gap:8px;justify-content:center;margin-top:26px}#paNext .chip{min-width:72px;font-size:20px}
-#paMic{font-size:13px;color:#5f6572;text-align:center;margin:10px 0}
-#paFoot,.paFin{display:flex;gap:10px}#paFoot .btn2,.paFin .btn2{flex:1;justify-content:center;min-height:52px}
-</style>
-<div id="paView" hidden role="dialog" aria-modal="true" aria-label="Play along"><div class="wrap">
-<div class="paTop"><span id="paTitle"></span><button id="paClose" aria-label="Close play-along">✕</button></div>
+<div id="paView" class="ov" hidden role="dialog" aria-modal="true" aria-label="Play along"><div class="wrap">
+<div class="ovTop"><span id="paTitle"></span><button class="x" id="paClose" aria-label="Close play-along">✕</button></div>
 <div class="paTrack"><div id="paBar"></div></div><div id="paPos"></div>
 <div class="paMid"><div id="paNow" role="button" aria-label="Show how to play this chord"></div><div id="paStat">Play it</div><div id="paNext"></div></div>
 <p id="paMic"></p>
-<div id="paFoot"><button class="btn2" id="paBack">‹ Back</button><button class="btn2" id="paSkip">Skip ›</button></div>
-<div class="paFin"><button class="btn2" id="paAgain" hidden>Play again</button></div>
+<div id="paFoot"><button class="btn2" id="paBack">Back</button><button class="btn2" id="paSkip">Skip</button></div>
+<div class="paFin"><button class="btn2 pri" id="paAgain" hidden>Play again</button></div>
 </div></div>
 
 <div id="sheet" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="shName">
 <div class="grab"></div>
-<div class="shTop"><div><div id="shName"></div><div id="shFull"></div></div><button id="shClose" aria-label="Close">✕</button></div>
+<div class="shTop"><div><div id="shName"></div><div id="shFull"></div></div><button class="x" id="shClose" aria-label="Close">✕</button></div>
 <div id="shNotes"></div>
 <div class="gwrap"><div id="shGtr"></div><div class="vnav"><button id="shPrev" aria-label="Previous shape">‹</button><span id="shVoice"></span><button id="shNext" aria-label="Next shape">›</button></div><p id="shBass"></p></div>
 <div class="plbl">Piano</div><div id="shPiano"></div>
 </div></div>
-
-<style>
-.dock{position:fixed;left:0;right:0;bottom:0;padding:12px 18px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 65%,rgba(13,14,17,0));z-index:5}
-.dock .in{max-width:560px;margin:0 auto;display:flex;gap:12px;align-items:center}
-#go{flex:1;min-height:58px;border-radius:999px;background:linear-gradient(100deg,#ff3b30,#ff9f0a 25%,#34c759 50%,#0a84ff 75%,#bf5af2);color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 8px 28px rgba(10,132,255,.3);text-shadow:0 1px 2px rgba(0,0,0,.35)}
-#go.stop{text-shadow:none;background:var(--card2);color:var(--ink);box-shadow:none;border:1px solid var(--line)}
-#go svg{width:20px;height:20px}
-.sens{position:relative;width:58px;height:58px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
-.sens svg{width:22px;height:22px}
-#sensPanel{position:absolute;bottom:72px;right:0;width:min(300px,calc(100vw - 36px));background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:14px;color:var(--mute)}
-#sensPanel input{width:100%;accent-color:hsl(var(--kh) 90% 60%);height:40px}
-#sensPanel .lab{display:flex;justify-content:space-between;font-size:12px}
-</style>
-<div class="dock">
-<div class="in">
-<button id="go"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg><span id="goTxt">Start listening</span></button>
-<button class="sens" id="sensBtn" aria-label="Sensitivity" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
-<div id="sensPanel" hidden>Sensitivity<input type="range" id="sens" min="1" max="10" value="5"><div class="lab"><span>Noisy room</span><span>Quiet playing</span></div></div>
-</div>
-</div>
-
 <script>
 {
 const NOTES=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
@@ -450,12 +426,12 @@ const rootOf=name=>{const t=TPL.find(x=>x.name===name.split('/')[0]);return t?t.
 const setKh=h=>document.documentElement.style.setProperty('--kh',h);
 
 /* ring */
-const ring=$('ring'),C=180,R=140,NR=25;
-ring.innerHTML=`<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="#1f2229" stroke-width="2"/><path id="arc" opacity="0"/>`+FIFTHS.map((pc,i)=>{const a=(i/12)*2*Math.PI-Math.PI/2,x=C+R*Math.cos(a),y=C+R*Math.sin(a);return`<g class="node" data-pc="${pc}" style="--h:${hue(pc)}"><circle class="glow" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="0" opacity="0"/><circle class="base" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${NR}"/><text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${NOTES[pc]}</text></g>`}).join('');
+const ring=$('ring'),C=180,R=146,NR=19;
+ring.innerHTML=`<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke-width="1"/><path id="arc" opacity="0"/>`+FIFTHS.map((pc,i)=>{const a=(i/12)*2*Math.PI-Math.PI/2,x=C+R*Math.cos(a),y=C+R*Math.sin(a);return`<g class="node" data-pc="${pc}" style="--h:${hue(pc)}"><circle class="glow" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="0" opacity="0"/><circle class="base" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${NR}"/><text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${NOTES[pc]}</text></g>`}).join('');
 const byPc={};ring.querySelectorAll('.node').forEach(n=>byPc[+n.dataset.pc]=n);
 function arcPath(k){const tonicMaj=k.mode==='major'?k.r:(k.r+3)%12;const iT=FIFTHS.indexOf(tonicMaj);const a0=((iT-1)/12)*2*Math.PI-Math.PI/2-.26,a1=((iT+5)/12)*2*Math.PI-Math.PI/2+.26;const ro=R+NR+7,ri=R-NR-7;const pt=(r,a)=>(C+r*Math.cos(a)).toFixed(1)+' '+(C+r*Math.sin(a)).toFixed(1);return`M${pt(ro,a0)} A${ro} ${ro} 0 1 1 ${pt(ro,a1)} L${pt(ri,a1)} A${ri} ${ri} 0 1 0 ${pt(ri,a0)} Z`}
 let tones=new Set(),bassPc=-1;
-function drawRing(ch){const k=tr.key;for(let pc=0;pc<12;pc++){const n=byPc[pc],g=n.firstChild,l=ch[pc];g.setAttribute('r',(NR+l*14).toFixed(1));g.setAttribute('opacity',(l*l*.45).toFixed(2));const ik=!!k&&inKey(k,pc);n.classList.toggle('inkey',ik);n.classList.toggle('out',!!k&&!ik&&!tones.has(pc));n.classList.toggle('tone',tones.has(pc));n.classList.toggle('bass',pc===bassPc)}
+function drawRing(ch){const k=tr.key;for(let pc=0;pc<12;pc++){const n=byPc[pc],g=n.firstChild,l=ch[pc];g.setAttribute('r',(NR+l*9).toFixed(1));g.setAttribute('opacity',(l*l*.12).toFixed(3));const ik=!!k&&inKey(k,pc);n.classList.toggle('inkey',ik);n.classList.toggle('out',!!k&&!ik&&!tones.has(pc));n.classList.toggle('tone',tones.has(pc));n.classList.toggle('bass',pc===bassPc)}
 const arc=$('arc');if(k){arc.setAttribute('d',arcPath(k));arc.setAttribute('opacity','1')}else arc.setAttribute('opacity','0')}
 
 const tr=new Tracker();
@@ -541,14 +517,14 @@ for(let i=0;i<=nF;i++)s+=`<line x1="${x0}" y1="${y0+i*fh}" x2="${x0+sw*5}" y2="$
 for(let i=0;i<6;i++)s+=`<line x1="${x0+i*sw}" y1="${y0}" x2="${x0+i*sw}" y2="${y0+nF*fh}" stroke="#565c69" stroke-width="${2.4-i*.25}"/>`;
 /* barre: lowest fret used on several strings including the lowest played string */
 const firstPlayed=fr.findIndex(f=>f!=null);let barre=null;if(mn>0){const ix=fr.map((f,i)=>f===mn?i:-1).filter(i=>i>=0);if(ix.length>=3&&fr[firstPlayed]===mn&&fr.slice(firstPlayed).every(f=>f==null||f>=mn))barre=[ix[0],ix[ix.length-1]]}
-if(barre){const y=y0+(mn-start+.5)*fh;s+=`<rect x="${x0+barre[0]*sw-11}" y="${y-11}" width="${(barre[1]-barre[0])*sw+22}" height="22" rx="11" fill="hsl(${hue(t.root)} 88% 58%)"/>`}
-fr.forEach((f,i)=>{const x=x0+i*sw;if(f==null)s+=`<text x="${x}" y="${y0-18}" class="mk" text-anchor="middle">×</text>`;else if(f===0)s+=`<circle cx="${x}" cy="${y0-20}" r="6" fill="none" stroke="var(--mute)" stroke-width="2"/>`;
-else if(!(barre&&f===mn&&i>=barre[0]&&i<=barre[1])){const y=y0+(f-start+.5)*fh,pc=(OPEN_STR[i]+f)%12;s+=`<circle cx="${x}" cy="${y}" r="11" fill="hsl(${hue(pc)} 88% 58%)"/>`}});
+if(barre){const y=y0+(mn-start+.5)*fh;s+=`<rect x="${x0+barre[0]*sw-11}" y="${y-11}" width="${(barre[1]-barre[0])*sw+22}" height="22" rx="11" fill="var(--ink)"/>`}
+fr.forEach((f,i)=>{const x=x0+i*sw;if(f==null)s+=`<text x="${x}" y="${y0-18}" class="mk" text-anchor="middle">×</text>`;else if(f===0)s+=`<circle cx="${x}" cy="${y0-20}" r="6" fill="none" stroke="currentColor" stroke-width="2"/>`;
+else if(!(barre&&f===mn&&i>=barre[0]&&i<=barre[1])){const y=y0+(f-start+.5)*fh,pc=(OPEN_STR[i]+f)%12;s+=`<circle cx="${x}" cy="${y}" r="11" fill="var(--ink)"/>`}});
 const notes=fr.map((f,i)=>f==null?'':NOTES[(OPEN_STR[i]+f)%12]);notes.forEach((n,i)=>s+=`<text x="${x0+i*sw}" y="${y0+nF*fh+22}" class="nn" text-anchor="middle">${n}</text>`);
 return s+'</svg>'}
 function pianoSVG(t,bass){const tones=new Set(t.iv.map(i=>(t.root+i)%12)),W=300,H=96,wk=[0,2,4,5,7,9,11],ww=W/14;let s=`<svg viewBox="0 0 ${W} ${H}" class="pno" role="img" aria-label="Piano keys">`;
-for(let o=0;o<2;o++)wk.forEach((pc,i)=>{const x=(o*7+i)*ww,on=tones.has(pc);s+=`<rect x="${x+1}" y="0" width="${ww-2}" height="${H}" rx="4" fill="${on?`hsl(${hue(pc)} 88% 62%)`:'#e9ebef'}"/>`;if(on)s+=`<text x="${x+ww/2}" y="${H-12}" text-anchor="middle" class="pk">${NOTES[pc]}</text>`});
-const bk=[[1,1],[3,2],[6,4],[8,5],[10,6]];for(let o=0;o<2;o++)bk.forEach(([pc,after])=>{const x=(o*7+after)*ww-ww*.32,on=tones.has(pc);s+=`<rect x="${x}" y="0" width="${ww*.64}" height="${H*.6}" rx="3" fill="${on?`hsl(${hue(pc)} 88% 55%)`:'#16181d'}" stroke="#0d0e11"/>`});
+for(let o=0;o<2;o++)wk.forEach((pc,i)=>{const x=(o*7+i)*ww,on=tones.has(pc);s+=`<rect x="${x+1}" y="0" width="${ww-2}" height="${H}" rx="4" fill="${on?'var(--acc)':'#ececef'}" stroke="#d4d4d8"/>`;if(on)s+=`<text x="${x+ww/2}" y="${H-12}" text-anchor="middle" class="pk">${NOTES[pc]}</text>`});
+const bk=[[1,1],[3,2],[6,4],[8,5],[10,6]];for(let o=0;o<2;o++)bk.forEach(([pc,after])=>{const x=(o*7+after)*ww-ww*.32,on=tones.has(pc);s+=`<rect x="${x}" y="0" width="${ww*.64}" height="${H*.6}" rx="3" fill="${on?'var(--acc)':'#1a1a1d'}" stroke="#0b0b0c"/>`});
 return s+'</svg>'}
 let sheetV=[],sheetI=0,sheetC=null;
 const SLASH={'G/B':[null,2,0,0,0,3],'A/C♯':[null,4,2,2,2,0],'D/A':[null,0,0,2,3,2],'E/A♭':[4,null,2,1,0,0],'F/C':[null,3,3,2,1,1],'G/D':[null,null,0,0,0,3],'Am/E':[0,0,2,2,1,0],'Em/B':[null,2,2,0,0,0],'D/F♯':[2,null,0,2,3,2],'C/G':[3,3,2,0,1,0],'C/E':[0,3,2,0,1,0],'Dm/F':[1,null,0,2,3,1],'F/A':[null,0,3,2,1,1],'B♭/D':[null,null,0,3,3,1],'E♭/G':[3,null,1,3,4,3]};
@@ -707,8 +683,27 @@ $('paAgain').addEventListener('click',()=>{if(pa){pa.i=0;pa.hits=0;pa.skips=0;pa
 
 {const sh=readShared();if(sh)setTimeout(()=>openChart(sh),300)}
 
+/* ===== tabs ===== */
+function setTab(t){document.body.dataset.tab=t;document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});setMode(t==='tuner'?'tuner':'chords');window.scrollTo(0,0)}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+
+/* ===== live EQ bars ===== */
+const eqC=$('eq'),eqX=eqC.getContext('2d'),EQN=40,eqV=new Float32Array(EQN);let eqBins=null,eqData=null,eqW=0,eqH=0,eqLive=false;
+function eqSize(){const r=eqC.getBoundingClientRect(),d=window.devicePixelRatio||1;if(!r.width)return;eqW=r.width;eqH=r.height;eqC.width=Math.round(eqW*d);eqC.height=Math.round(eqH*d);eqX.setTransform(d,0,0,d,0,0);eqDraw()}
+const eqRO=new ResizeObserver(eqSize);eqRO.observe(eqC);
+function eqDraw(){if(!eqW)return;eqX.clearRect(0,0,eqW,eqH);const cs=getComputedStyle(eqC),ink=cs.color,faint=cs.borderTopColor;const gap=3,bw=(eqW-gap*(EQN-1))/EQN;
+for(let i=0;i<EQN;i++){const v=eqV[i],h=Math.max(2,v*eqH);eqX.fillStyle=v>.02?ink:faint;eqX.globalAlpha=v>.02?.25+.75*v:1;const x=i*(bw+gap);eqX.beginPath();eqX.roundRect?eqX.roundRect(x,eqH-h,bw,h,Math.min(2,bw/2)):eqX.rect(x,eqH-h,bw,h);eqX.fill()}eqX.globalAlpha=1}
+function eqStep(){if(!an||!running){if(eqV.some(v=>v>.001)){for(let i=0;i<EQN;i++)eqV[i]*=.85;eqDraw()}return}
+if(!eqData||eqData.length!==an.frequencyBinCount){eqData=new Uint8Array(an.frequencyBinCount);const sr=ctx.sampleRate,nb=an.frequencyBinCount,lo=40,hi=8000;eqBins=[];for(let i=0;i<=EQN;i++){const f=lo*Math.pow(hi/lo,i/EQN);eqBins.push(Math.max(1,Math.min(nb-1,Math.round(f/(sr/2)*nb))))}}
+an.getByteFrequencyData(eqData);for(let i=0;i<EQN;i++){let a=eqBins[i],b=Math.max(a+1,eqBins[i+1]),m=0;for(let k=a;k<b;k++)if(eqData[k]>m)m=eqData[k];const v=Math.max(0,(m-70)/185);eqV[i]=v>eqV[i]?v:eqV[i]*.88+v*.12}eqDraw()}
+(function eqLoop(){if(document.body.dataset.tab==='listen')eqStep();requestAnimationFrame(eqLoop)})();
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',eqDraw);
+setTab('listen');
 }
 </script>
+
+</body>
+</html>
 
 </body>
 </html>
