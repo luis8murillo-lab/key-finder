@@ -230,10 +230,25 @@ body[data-tab=listen] [data-page=listen],body[data-tab=tuner] [data-page=tuner],
 .tpk{text-align:center;margin:12px 0 4px;color:var(--mute);font-size:14px}.tpk b{color:var(--ink)!important}
 .lbl2{font-size:12px;color:var(--mute);margin:16px 0 6px}
 #toolBody .btn2{margin-top:12px}
+[data-page=tools] .seg{grid-template-columns:repeat(4,1fr)}
+.earTop{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.earTop .mini{flex:1;display:grid!important;grid-template-columns:1fr 1fr;width:100%}.earTop .mini button{width:100%}
+.earLv{display:flex;gap:6px;margin:10px 0 14px}.earLv button{flex:1;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--s1);color:var(--ink);font:600 13px Inter,sans-serif}.earLv button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.earCard{border:1px solid var(--line);border-radius:22px;padding:18px;text-align:center;background:var(--s1)}
+#earPlay{width:96px;height:96px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:34px;margin:4px auto 10px;display:grid;place-items:center}
+#earPlay:active{transform:scale(.96)}
+#earQ{color:var(--mute);font-size:14px;min-height:20px}#earFb{font:700 22px "Inter Tight",sans-serif;letter-spacing:-.02em;min-height:30px;margin-top:6px;color:var(--ink)}
+#earFb.ok{color:#1f9d55}#earFb.no{color:#e0533d}
+.earAns{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px}.earAns.n3{grid-template-columns:repeat(3,1fr)}
+.earAns button{min-height:56px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 16px Inter,sans-serif;line-height:1.15}
+.earAns button small{display:block;font-weight:500;font-size:11px;color:var(--mute)}
+.earAns button.ok{background:#1f9d55;border-color:#1f9d55;color:#fff}.earAns button.ok small{color:#e8fff1}.earAns button.no{background:#e0533d;border-color:#e0533d;color:#fff}.earAns button.no small{color:#fff}
+.earStats{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin:12px 2px 0}.earStats b{color:var(--ink)}
+.earDots{display:flex;gap:4px;justify-content:center;margin-top:12px}.earDots i{width:8px;height:8px;border-radius:50%;background:var(--line2)}.earDots i.ok{background:#1f9d55}.earDots i.no{background:#e0533d}.earDots i.cur{background:var(--ink)}
+
 </style>
 <section class="wrap" data-page="tools">
 <h1 class="ptitle">Tools</h1>
-<div class="seg" role="group" aria-label="Tool"><button data-tool="capo" aria-pressed="true">Capo</button><button data-tool="transpose" aria-pressed="false">Transpose</button><button data-tool="metro" aria-pressed="false">Metronome</button></div>
+<div class="seg" role="group" aria-label="Tool"><button data-tool="capo" aria-pressed="true">Capo</button><button data-tool="transpose" aria-pressed="false">Transpose</button><button data-tool="metro" aria-pressed="false">Metronome</button><button data-tool="ear" aria-pressed="false">Ear</button></div>
 <div id="toolBody"></div>
 </section>
 </main>
@@ -690,7 +705,7 @@ function chip(name,small,on){const h=hue(rootOf(name));return`<button class="chi
 function shiftName(name,n){const p=parseChord(name);if(!p)return name;const r=(p.t.root+n+120)%12;return NOTES[r]+p.t.q+(p.bass>=0?'/'+NOTES[(p.bass+n+120)%12]:'')}
 function progression(){const seq=[];for(const h of [...hist].reverse()){if(seq[seq.length-1]!==h)seq.push(h)}return seq.slice(-8)}
 function renderTools(){document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===tool)));const box=$('toolBody'),k=tr.key;
-if(tool==='metro'){if(box.dataset.built!=='metro')buildMetro();return}box.dataset.built='';
+if(tool==='metro'){if(box.dataset.built!=='metro')buildMetro();return}if(tool==='ear'){if(box.dataset.built!=='ear')buildEar();return}box.dataset.built='';
 if(tool==='capo'){if(!k){box.innerHTML='<div class="empty">Play a bit so I can find the key, then I\'ll show the easiest capo spots.</div>';return}
 const opts=EASY[k.mode].map(s=>({s,c:(k.r-s+12)%12})).filter(o=>o.c<=7).sort((a,b)=>a.c-b.c).slice(0,3);
 box.innerHTML=opts.map(o=>{const pick=k.mode==='major'?[0,3,4,5]:[0,3,4,5];const ch=pick.map(i=>{const [iv,q,rn]=DIA[k.mode][i];return chip(NOTES[(o.s+iv)%12]+q,rn)}).join('');
@@ -825,6 +840,50 @@ $('cvHear').addEventListener('click',()=>hear?hearStop():hearStart());
 $('hearSnd').addEventListener('click',()=>{SYN.snd=SYN.snd==='piano'?'guitar':'piano';try{localStorage.setItem('kf.snd',SYN.snd)}catch(e){}$('hearSnd').textContent=SYN.snd==='piano'?'Piano':'Guitar';strum(hear?hear.names[hear.idx]:'C',ctx.currentTime+.02,true,1.2)});
 /* song search */
 $('songFind').addEventListener('input',renderSongs);
+
+
+/* ===== ear trainer ===== */
+const EAR=(()=>{let d={};try{d=JSON.parse(localStorage.getItem('kf.ear')||'{}')}catch(e){}return Object.assign({mode:'type',lv:0,best:{},days:0,last:''},d)})();
+function earSave(){try{localStorage.setItem('kf.ear',JSON.stringify(EAR))}catch(e){}}
+const EAR_TYPES=[[['','Major','happy'],['m','Minor','sad']],[['','Major',''],['m','Minor',''],['7','Dom 7','bluesy'],['sus4','Sus 4','open']],[['','Major',''],['m','Minor',''],['7','7',''],['maj7','Maj 7','dreamy'],['m7','Minor 7','smooth'],['dim','Dim','tense'],['sus4','Sus 4',''],['sus2','Sus 2','']]];
+const EAR_KEY=[[0,3,4],[0,3,4,5],[0,1,2,3,4,5]]; /* indexes into DIA.major */
+const EAR_LV=['Easy','Medium','Hard'];
+let ear=null;
+function earDay(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function earRound(){const q=[];const lv=EAR.lv;for(let i=0;i<10;i++){if(EAR.mode==='type'){const opts=EAR_TYPES[lv];let a;do{a=opts[Math.floor(Math.random()*opts.length)][0]}while(q.length&&q[q.length-1].a===a&&Math.random()<.6);q.push({a,root:Math.floor(Math.random()*12)})}
+else{const opts=EAR_KEY[lv];let a;do{a=opts[Math.floor(Math.random()*opts.length)]}while(q.length&&q[q.length-1].a===a&&Math.random()<.7);q.push({a,root:Math.floor(Math.random()*12)})}}
+ear={q,i:0,hits:0,streak:0,best:0,res:[],answered:false};}
+function earChord(it){if(EAR.mode==='type')return NOTES[it.root]+it.a;const [iv,q]=DIA.major[it.a];return NOTES[(it.root+iv)%12]+q}
+function earPlayQ(){const it=ear&&ear.q[ear.i];if(!it)return;ensureCtx();ctx.resume().catch(()=>{});const t=ctx.currentTime+.05;
+if(EAR.mode==='key'){const k=it.root;['','m','',''].forEach((_,j)=>{});const cad=[[0,''],[5,''],[7,''],[0,'']];cad.forEach(([iv,q],j)=>strum(NOTES[(k+iv)%12]+q,t+j*.55,true,.6));strum(earChord(it),t+cad.length*.55+.45,true,2)}
+else{const n=earChord(it);strum(n,t,true,1.8);const v=voicing(n);v.slice(1).forEach((m,j)=>synNote(m,t+1.1+j*.22,.07,1.2))}}
+function buildEar(){const box=$('toolBody');box.dataset.built='ear';if(!ear)earRound();
+const opts=EAR.mode==='type'?EAR_TYPES[EAR.lv].map(([a,l,h])=>({a,l,h})):EAR_KEY[EAR.lv].map(i=>({a:i,l:DIA.major[i][2],h:['home','','','','','',''][i]||''}));
+const today=earDay(),streakTxt=EAR.days>0&&EAR.last?`${EAR.days} day${EAR.days>1?'s':''} in a row`:'Practice daily to build a streak';const bk=EAR.mode+EAR.lv;
+box.innerHTML=`<div class="earTop"><div class="mini" id="earMode"><button data-v="type" aria-pressed="${EAR.mode==='type'}">Chord type</button><button data-v="key" aria-pressed="${EAR.mode==='key'}">In the key</button></div></div>
+<div class="earLv" id="earLv">${EAR_LV.map((l,i)=>`<button data-v="${i}" aria-pressed="${EAR.lv===i}">${l}</button>`).join('')}</div>
+<div class="earCard"><button id="earPlay" aria-label="Play the chord">▶</button><div id="earQ">${ear.i>=10?'':EAR.mode==='type'?'What kind of chord is this?':'You\'ll hear the key, then a chord. Which one?'}</div><div id="earFb"></div>
+<div class="earAns${opts.length===3||opts.length===6?' n3':''}" id="earAns">${opts.map(o=>`<button data-a="${o.a}">${o.l}${o.h?`<small>${o.h}</small>`:''}</button>`).join('')}</div>
+<div class="earDots">${ear.q.map((_,i)=>`<i class="${ear.res[i]===true?'ok':ear.res[i]===false?'no':i===ear.i?'cur':''}"></i>`).join('')}</div></div>
+<div class="earStats"><span>Score <b>${ear.hits}/${Math.min(ear.i+(ear.answered?1:0),10)}</b>${ear.streak>1?` · 🔥 ${ear.streak}`:''}</span><span>Best <b>${EAR.best[bk]!=null?EAR.best[bk]+'/10':'—'}</b></span></div>
+<p class="hint" style="text-align:center">${streakTxt}</p>`;
+if(ear.i>=10)earFinish();
+$('earPlay').onclick=()=>{if(ear.i>=10){earRound();buildEar();earPlayQ();return}earPlayQ()};
+$('earMode').onclick=e=>{const b=e.target.closest('[data-v]');if(!b||b.dataset.v===EAR.mode)return;EAR.mode=b.dataset.v;earSave();earRound();buildEar()};
+$('earLv').onclick=e=>{const b=e.target.closest('[data-v]');if(!b||+b.dataset.v===EAR.lv)return;EAR.lv=+b.dataset.v;earSave();earRound();buildEar()};
+$('earAns').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||!ear||ear.i>=10)return;
+if(ear.answered){return}const it=ear.q[ear.i],want=String(it.a),ok=b.dataset.a===want;ear.answered=true;ear.res[ear.i]=ok;
+if(ok){ear.hits++;ear.streak++;ear.best=Math.max(ear.best,ear.streak)}else ear.streak=0;
+b.classList.add(ok?'ok':'no');const right=$('earAns').querySelector(`[data-a="${CSS.escape(want)}"]`);if(right)right.classList.add('ok');
+const nm=earChord(it),p=parseChord(nm);$('earFb').className=ok?'ok':'no';$('earFb').textContent=(ok?'✓ ':'')+nm+(EAR.mode==='key'?` · ${DIA.major[it.a][2]} in ${NOTES[it.root]} major`:'');
+if(!ok)setTimeout(()=>{if(!ear||!ear.answered)return;ensureCtx();strum(nm,ctx.currentTime+.05,true,1.5)},150);
+setTimeout(()=>{if(!ear)return;ear.i++;ear.answered=false;if(tool!=='ear')return;buildEar();if(ear.i<10)setTimeout(earPlayQ,250)},ok?900:2200)};
+}
+function earFinish(){const bk=EAR.mode+EAR.lv,sc=ear.hits;if(!ear.saved){ear.saved=true;const prev=EAR.best[bk];if(prev==null||sc>prev)EAR.best[bk]=sc;const t=earDay();if(EAR.last!==t){const y=new Date();y.setDate(y.getDate()-1);const ys=y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate();EAR.days=EAR.last===ys?EAR.days+1:1;EAR.last=t}earSave()}
+$('earPlay').textContent='↻';$('earPlay').setAttribute('aria-label','New round');$('earQ').textContent='Tap ↻ for a new round';
+$('earFb').className=sc>=8?'ok':'';$('earFb').textContent=`${sc}/10 ${sc===10?'Perfect! 🎉':sc>=8?'Great ear!':sc>=5?'Getting there':'Keep practicing'}`+(sc>=8&&EAR.lv<2?' · try '+EAR_LV[EAR.lv+1]:'');
+$('earAns').querySelectorAll('button').forEach(b=>b.disabled=true);$('earAns').style.opacity=.4;
+$('toolBody').querySelectorAll('.earStats span')[1].innerHTML=`Best <b>${EAR.best[bk]}/10</b>`;$('toolBody').querySelector('.earStats span').innerHTML=`Score <b>${sc}/10</b>${ear.best>1?` · best run ${ear.best}`:''}`;$('toolBody').querySelector('.hint').textContent=EAR.days>1?`🔥 ${EAR.days} days in a row. See you tomorrow!`:'Come back tomorrow to start a streak.'}
 
 renderSongs();
 
