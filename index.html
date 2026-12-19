@@ -1249,7 +1249,7 @@ const INST=[['guitar','Guitar'],['piano','Piano'],['voice','Voice'],['guitarvoic
 const INST_TIP={guitar:'Strum or pick near the mic.',piano:'Play chords or a melody.',voice:'Sing or hum. Shows your note and finds the key of your melody.',guitarvoice:'Play and sing. Your voice is filtered out of the chord readout.',song:'Play a song from a speaker or another phone. Drums are filtered out.'};
 $('instSeg').innerHTML=INST.map(([k,l])=>`<button data-i="${k}" aria-pressed="false">${l}</button>`).join('');
 function setInst(k){if(!PROFILES[k])k='guitar';inst=k;setProf(k);try{localStorage.setItem('kf.inst',k)}catch(e){}$('instSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.i===k)));$('instTip').textContent=INST_TIP[k];
-vLast=null;if(stream){resetRead()}if(k==='voice'){$('ctag').textContent=stream?'Sing something':'Tap Start and sing'}}
+vLast=null;if(stream){resetRead()}$('ctag').textContent=k==='voice'?(stream?'Sing something':'Tap Start and sing'):(stream?'Play something':'Tap Start and play')}
 $('instSeg').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)setInst(b.dataset.i)});
 let vHist=[],vLast=null;
 function voiceFrame(){const r=pitchYIN(buf,ctx.sampleRate);if(!r||r.clarity<.85)return null;const midi=69+12*Math.log2(r.f/440),m=Math.round(midi),pc=((m%12)+12)%12,c=(midi-m)*100;
