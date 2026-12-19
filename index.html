@@ -44,6 +44,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .stage{position:relative;margin:6px auto 0;width:min(100%,400px);aspect-ratio:1}
 .stage svg{width:100%;height:100%;display:block;overflow:visible}
 .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
+.center .chord:not(.idle){pointer-events:auto;cursor:pointer}
 .chord{font:900 clamp(64px,22vw,104px)/.95 Archivo,sans-serif;letter-spacing:-.03em;color:var(--ink);transition:transform .15s}
 .chord.pop{transform:scale(1.06)}
 .chord.idle{color:#3a3f4a}
@@ -69,7 +70,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 <section class="wrap">
 <div class="stage">
 <svg id="ring" viewBox="0 0 360 360" aria-label="Circle of fifths showing detected notes"></svg>
-<div class="center"><div class="chord idle" id="chord">—</div><div class="ctag" id="ctag">Tap Start and play</div></div>
+<div class="center"><div class="chord idle" id="chord" role="button" aria-label="Show how to play this chord">—</div><div class="ctag" id="ctag">Tap Start and play</div></div>
 </div>
 <p id="status">Mic is off.</p>
 </section>
@@ -99,23 +100,47 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 <style>
 .sec{margin-top:24px}
 .dia{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.chip{--h:220;color:hsl(var(--h) 90% 76%);background:linear-gradient(160deg,hsl(var(--h) 70% 45% / .16),var(--card) 70%);border:1px solid hsl(var(--h) 55% 38% / .8);border-radius:14px;padding:10px 6px;text-align:center;font:800 19px Archivo,sans-serif;transition:background .12s,border-color .12s}
+.chip{font-family:inherit;cursor:pointer;--h:220;color:hsl(var(--h) 90% 76%);background:linear-gradient(160deg,hsl(var(--h) 70% 45% / .16),var(--card) 70%);border:1px solid hsl(var(--h) 55% 38% / .8);border-radius:14px;padding:10px 6px;text-align:center;font:800 19px Archivo,sans-serif;transition:background .12s,border-color .12s}
 .chip small{display:block;font:500 12px Inter,sans-serif;color:var(--mute);margin-top:2px}
 .chip.on{background:hsl(var(--h) 85% 55%);border-color:hsl(var(--h) 95% 72%);color:#fff;box-shadow:0 6px 18px hsl(var(--h) 85% 50% / .35)}
 .chip.on small{color:rgba(255,255,255,.8)}
 .empty{color:var(--mute);font-size:14px;background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:14px;text-align:center}
-.strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none}
 .strip::-webkit-scrollbar{display:none}
 .strip .chip{flex:none;min-width:64px;font-size:17px;padding:10px 14px}
 .strip .chip:not(.on){opacity:.85}
+.strip .chip.on{box-shadow:none}
 </style>
 <section class="wrap sec">
 <h2 id="diaNote">Chords in this key</h2>
 <div class="dia" id="dia"><div class="empty" style="grid-column:1/-1">Shows up once a key is found.</div></div>
 </section>
 <section class="wrap sec">
-<h2>Recent chords</h2>
+<h2>Recent chords <span class="tap">· tap any chord for the shape</span></h2>
 <div class="strip" id="hist"><div class="empty" style="flex:1">None yet.</div></div>
+</section>
+
+<style>
+.tap{font-weight:400;color:#5f6572}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px}
+.seg button{min-height:42px;border-radius:10px;background:none;color:var(--mute);font-size:15px}
+.seg button[aria-pressed=true]{background:hsl(var(--kh) 70% 45% / .35);color:var(--ink)}
+.capo{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.capo .ch{display:flex;flex-direction:column;margin-bottom:10px}.capo b{font:800 20px Archivo,sans-serif}.capo span{color:var(--mute);font-size:14px}
+.row4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.row4 .chip{font-size:17px;padding:8px 4px}
+.hint{color:var(--mute);font-size:13px;margin:8px 0 0}
+.tp{display:flex;align-items:center;gap:12px;justify-content:center}
+.btn2.sq{width:52px;height:52px;padding:0;justify-content:center;font-size:24px;border-radius:14px}
+.tpv{text-align:center;min-width:120px}.tpv b{display:block;font:800 32px Archivo,sans-serif}.tpv span{font-size:13px;color:var(--mute)}
+.tpk{text-align:center;margin:10px 0 4px;color:var(--mute)}
+.lbl2{font-size:13px;color:var(--mute);margin:12px 0 6px}
+#toolBody .btn2{margin-top:10px}
+</style>
+<section class="wrap sec">
+<h2>Tools</h2>
+<div class="seg" role="group" aria-label="Tool"><button data-tool="capo" aria-pressed="true">Capo helper</button><button data-tool="transpose" aria-pressed="false">Transpose</button></div>
+<div id="toolBody"></div>
 </section>
 
 <style>
@@ -143,6 +168,36 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 </div>
 <p class="foot">Best with clear chords and a quiet room. Major keys and their relative minors share notes, so they can swap. Tuning is detected and corrected automatically.</p>
 </section>
+
+<style>
+#sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,0);transition:background .2s;display:flex;align-items:flex-end;justify-content:center}
+#sheet.open{background:rgba(0,0,0,.55)}
+.sh{width:min(100%,560px);max-height:92vh;overflow:auto;background:#15171c;border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .22s ease-out}
+#sheet.open .sh{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:#3a3f4a;margin:0 auto 10px}
+.shTop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#shName{font:900 52px/1 Archivo,sans-serif;color:transparent;-webkit-background-clip:text;background-clip:text}
+#shFull{color:var(--mute);font-size:14px;margin-top:4px}
+#shClose{width:44px;height:44px;border-radius:50%;background:var(--card2);font-size:20px;flex:none}
+#shNotes{display:flex;gap:6px;margin:12px 0 4px}
+#shNotes span{padding:4px 10px;border-radius:999px;font-weight:600;font-size:14px;background:hsl(var(--h) 80% 50% / .2);color:hsl(var(--h) 90% 75%)}
+.gwrap{display:flex;flex-direction:column;align-items:center;margin-top:6px}
+.gtr{width:min(70vw,230px);height:auto}
+.gtr .fn{fill:var(--mute);font:600 13px Inter,sans-serif}.gtr .mk{fill:var(--mute);font:600 16px Inter,sans-serif}.gtr .nn{fill:var(--mute);font:500 12px Inter,sans-serif}
+.vnav{display:flex;align-items:center;gap:12px;margin-top:6px}
+.vnav button{width:44px;height:44px;border-radius:50%;background:var(--card2);font-size:18px}.vnav button:disabled{opacity:.3}
+#shVoice{font-size:13px;color:var(--mute);min-width:150px;text-align:center}
+#shBass{font-size:13px;color:hsl(45 95% 65%);text-align:center;margin:8px 0 0;min-height:0}
+.plbl{font-size:13px;color:var(--mute);margin:16px 0 6px}
+.pno{width:100%;height:auto;display:block}.pno .pk{fill:#0d0e11;font:700 11px Inter,sans-serif}
+</style>
+<div id="sheet" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="shName">
+<div class="grab"></div>
+<div class="shTop"><div><div id="shName"></div><div id="shFull"></div></div><button id="shClose" aria-label="Close">✕</button></div>
+<div id="shNotes"></div>
+<div class="gwrap"><div id="shGtr"></div><div class="vnav"><button id="shPrev" aria-label="Previous shape">‹</button><span id="shVoice"></span><button id="shNext" aria-label="Next shape">›</button></div><p id="shBass"></p></div>
+<div class="plbl">Piano</div><div id="shPiano"></div>
+</div></div>
 
 <style>
 .dock{position:fixed;left:0;right:0;bottom:0;padding:12px 18px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 65%,rgba(13,14,17,0));z-index:5}
@@ -241,6 +296,19 @@ if(lead<(this.keySure?.05:.02))this.keyCand=null;
 else if(!this.keyCand||this.keyCand.r!==kk.r||this.keyCand.mode!==kk.mode)this.keyCand={...kk,since:this.t};
 else if(this.t-this.keyCand.since>(this.keySure?2.5:1.5)&&this.t-this.keySince>5){const old=this.key;this.key=kk;const sk=this.sureKey,same=sk&&sk.r===kk.r&&sk.mode===kk.mode,rel=sk&&sk.mode!==kk.mode&&((sk.mode==='major'&&kk.r===(sk.r+9)%12)||(sk.mode==='minor'&&kk.r===(sk.r+3)%12));ev.key={k:kk,changedFrom:sk&&!same&&!rel?sk:null};if(ev.key.changedFrom)this.sureKey={r:kk.r,mode:kk.mode};this.keySince=this.t;this.keyCand=null;this.keySure=false}}}
 return ev};
+/* guitar voicings: strings low E to high E, null = muted, numbers = absolute fret */
+const OPEN={'C':[null,3,2,0,1,0],'C7':[null,3,2,3,1,0],'Cmaj7':[null,3,2,0,0,0],'D':[null,null,0,2,3,2],'Dm':[null,null,0,2,3,1],'D7':[null,null,0,2,1,2],'Dmaj7':[null,null,0,2,2,2],'Dm7':[null,null,0,2,1,1],'Dsus4':[null,null,0,2,3,3],'Dsus2':[null,null,0,2,3,0],'G':[3,2,0,0,0,3],'G7':[3,2,0,0,0,1],'Gmaj7':[3,2,0,0,0,2],'F':[1,3,3,2,1,1],'Fmaj7':[null,null,3,2,1,0],'Csus4':[null,3,3,0,1,1],'Csus2':[null,3,0,0,1,3],'Gsus4':[3,3,0,0,1,3]};
+const SHAPE_E={'':[0,2,2,1,0,0],'m':[0,2,2,0,0,0],'7':[0,2,0,1,0,0],'maj7':[0,null,1,1,0,null],'m7':[0,2,0,0,0,0],'sus4':[0,2,2,2,0,0],'sus2':[0,2,4,4,null,null],'dim':[0,1,2,0,null,null]};
+const SHAPE_A={'':[null,0,2,2,2,0],'m':[null,0,2,2,1,0],'7':[null,0,2,0,2,0],'maj7':[null,0,2,1,2,0],'m7':[null,0,2,0,1,0],'sus4':[null,0,2,2,3,0],'sus2':[null,0,2,2,0,0],'dim':[null,0,1,2,1,null]};
+const OPEN_STR=[40,45,50,55,59,64];
+function voicings(t){const out=[],seen=new Set(),add=(fr,label)=>{const k=fr.join(',');if(!seen.has(k)){seen.add(k);out.push({frets:fr,label})}};
+if(OPEN[t.name])add(OPEN[t.name],'Open');
+for(const [sh,base,lab] of [[SHAPE_E,4,'E shape'],[SHAPE_A,9,'A shape']]){const tpl=sh[t.q];if(!tpl)continue;let b=(t.root-base+12)%12;
+const fr=tpl.map(x=>x==null?null:x+b);if(Math.max(...fr.filter(x=>x!=null))>12)continue;add(fr,b===0?'Open':lab+', fret '+b)
+if(b===0){const b2=12;}}
+return out}
+function voicingNotes(fr){return fr.map((f,i)=>f==null?null:OPEN_STR[i]+f).filter(x=>x!=null)}
+
 /* ENGINE END */
 
 const $=id=>document.getElementById(id);
@@ -286,11 +354,11 @@ if(tr.accN%6===0)showTuning();
 drawRing(tr.sm)}
 function loop(){if(!running)return;requestAnimationFrame(loop);const t=performance.now();if(t-last<45)return;const dt=last?Math.min(.2,(t-last)/1000):.05;last=t;process(dt);if(player)markTl(ctx.currentTime-playStart)}
 
-function renderHist(){$('hist').innerHTML=hist.length?hist.map((h,i)=>`<span class="chip${i===0?' on':''}" style="--h:${hue(rootOf(h))}">${h}</span>`).join(''):'<div class="empty" style="flex:1">None yet.</div>'}
+function renderHist(){if(typeof renderTools==='function'&&tool==='transpose')setTimeout(renderTools);$('hist').innerHTML=hist.length?hist.map((h,i)=>`<button class="chip${i===0?' on':''}" data-chord="${h}" style="--h:${hue(rootOf(h))}">${h}</button>`).join(''):'<div class="empty" style="flex:1">None yet.</div>'}
 function base(name){if(!name)return null;const t=TPL.find(x=>x.name===name.split('/')[0]);if(!t)return null;const minor=['m','m7'].includes(t.q),dim=t.q==='dim';return t.root+(dim?'dim':minor?'m':'')}
 function renderDia(){const d=$('dia'),k=tr.key;if(!k){d.innerHTML='<div class="empty" style="grid-column:1/-1">Shows up once a key is found.</div>';$('diaNote').textContent='Chords in this key';return}const b=base(tr.shown);
-d.innerHTML=DIA[k.mode].map(([iv,q,rn])=>{const r=(k.r+iv)%12;return`<span class="chip${b===r+q?' on':''}" style="--h:${hue(r)}">${NOTES[r]+q}<small>${rn}</small></span>`}).join('');
-$('diaNote').textContent='Chords in '+keyName(k)}
+d.innerHTML=DIA[k.mode].map(([iv,q,rn])=>{const r=(k.r+iv)%12;return`<button class="chip${b===r+q?' on':''}" data-chord="${NOTES[r]+q}" style="--h:${hue(r)}">${NOTES[r]+q}<small>${rn}</small></button>`}).join('');
+$('diaNote').textContent='Chords in '+keyName(k);if(typeof renderTools==='function')setTimeout(renderTools)}
 
 function stopMic(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}running=false;$('go').classList.remove('stop');$('goTxt').textContent='Start listening';setLive(false,'Mic off')}
 $('go').addEventListener('click',async()=>{
@@ -320,7 +388,7 @@ segs=segs.filter(s=>s.end-s.start>=.4);
 const k=ft.key;if(k)setKh(hue(k.r));
 const tn=Math.abs(T.cents)<6?'in tune':`${Math.abs(Math.round(T.cents))}¢ ${T.cents<0?'flat':'sharp'}`;
 $('fstat').textContent=(k?'Key: '+keyName(k):'No clear key')+' · tuning '+tn+(keyLog.length?' · key changes at '+keyLog.join(', '):'')+(decoded.length>len?' · first 10 minutes':'');
-$('tl').innerHTML=segs.length?segs.map((s,i)=>`<span class="chip" data-i="${i}" style="--h:${hue(rootOf(s.name))}">${s.name}<small>${fmt(s.start)}</small></span>`).join(''):'<div class="empty" style="flex:1">No clear chords found.</div>';
+$('tl').innerHTML=segs.length?segs.map((s,i)=>`<button class="chip" data-i="${i}" data-chord="${s.name}" style="--h:${hue(rootOf(s.name))}">${s.name}<small>${fmt(s.start)}</small></button>`).join(''):'<div class="empty" style="flex:1">No clear chords found.</div>';
 $('play').hidden=false;$('play').textContent='▶ Play with readout'});
 
 function markTl(t){[...$('tl').children].forEach(c=>{const s=segs[+c.dataset.i];const on=!!s&&t>=s.start&&t<s.end;if(on&&!c.classList.contains('on'))c.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});c.classList.toggle('on',on)})}
@@ -331,6 +399,69 @@ playStart=ctx.currentTime;player.start();running=true;last=0;$('play').textConte
 
 drawRing(tr.sm);
 
+/* ===== diagrams ===== */
+const ALLN=NOTES;
+function parseChord(name){const [b,sl]=name.split('/');const t=TPL.find(x=>x.name===b);return t?{t,bass:sl?NOTES.indexOf(sl):-1}:null}
+function guitarSVG(v,t){const fr=v.frets,pos=fr.filter(f=>f!=null&&f>0),mx=pos.length?Math.max(...pos):0,mn=pos.length?Math.min(...pos):0;
+const start=mx<=4?1:mn,W=210,H=272,x0=40,y0=46,sw=26,fh=38,nF=5;let s=`<svg viewBox="0 0 ${W} ${H}" class="gtr" role="img" aria-label="Guitar diagram">`;
+if(start===1)s+=`<rect x="${x0-2}" y="${y0-6}" width="${sw*5+4}" height="6" rx="2" fill="var(--ink)"/>`;else s+=`<text x="${x0-12}" y="${y0+fh/2}" class="fn" text-anchor="end" dominant-baseline="central">${start}fr</text>`;
+for(let i=0;i<=nF;i++)s+=`<line x1="${x0}" y1="${y0+i*fh}" x2="${x0+sw*5}" y2="${y0+i*fh}" stroke="#3a3f4a" stroke-width="2"/>`;
+for(let i=0;i<6;i++)s+=`<line x1="${x0+i*sw}" y1="${y0}" x2="${x0+i*sw}" y2="${y0+nF*fh}" stroke="#565c69" stroke-width="${2.4-i*.25}"/>`;
+/* barre: lowest fret used on several strings including the lowest played string */
+const firstPlayed=fr.findIndex(f=>f!=null);let barre=null;if(mn>0){const ix=fr.map((f,i)=>f===mn?i:-1).filter(i=>i>=0);if(ix.length>=3&&fr[firstPlayed]===mn&&fr.slice(firstPlayed).every(f=>f==null||f>=mn))barre=[ix[0],ix[ix.length-1]]}
+if(barre){const y=y0+(mn-start+.5)*fh;s+=`<rect x="${x0+barre[0]*sw-11}" y="${y-11}" width="${(barre[1]-barre[0])*sw+22}" height="22" rx="11" fill="hsl(${hue(t.root)} 88% 58%)"/>`}
+fr.forEach((f,i)=>{const x=x0+i*sw;if(f==null)s+=`<text x="${x}" y="${y0-18}" class="mk" text-anchor="middle">×</text>`;else if(f===0)s+=`<circle cx="${x}" cy="${y0-20}" r="6" fill="none" stroke="var(--mute)" stroke-width="2"/>`;
+else if(!(barre&&f===mn&&i>=barre[0]&&i<=barre[1])){const y=y0+(f-start+.5)*fh,pc=(OPEN_STR[i]+f)%12;s+=`<circle cx="${x}" cy="${y}" r="11" fill="hsl(${hue(pc)} 88% 58%)"/>`}});
+const notes=fr.map((f,i)=>f==null?'':NOTES[(OPEN_STR[i]+f)%12]);notes.forEach((n,i)=>s+=`<text x="${x0+i*sw}" y="${y0+nF*fh+22}" class="nn" text-anchor="middle">${n}</text>`);
+return s+'</svg>'}
+function pianoSVG(t,bass){const tones=new Set(t.iv.map(i=>(t.root+i)%12)),W=300,H=96,wk=[0,2,4,5,7,9,11],ww=W/14;let s=`<svg viewBox="0 0 ${W} ${H}" class="pno" role="img" aria-label="Piano keys">`;
+for(let o=0;o<2;o++)wk.forEach((pc,i)=>{const x=(o*7+i)*ww,on=tones.has(pc);s+=`<rect x="${x+1}" y="0" width="${ww-2}" height="${H}" rx="4" fill="${on?`hsl(${hue(pc)} 88% 62%)`:'#e9ebef'}"/>`;if(on)s+=`<text x="${x+ww/2}" y="${H-12}" text-anchor="middle" class="pk">${NOTES[pc]}</text>`});
+const bk=[[1,1],[3,2],[6,4],[8,5],[10,6]];for(let o=0;o<2;o++)bk.forEach(([pc,after])=>{const x=(o*7+after)*ww-ww*.32,on=tones.has(pc);s+=`<rect x="${x}" y="0" width="${ww*.64}" height="${H*.6}" rx="3" fill="${on?`hsl(${hue(pc)} 88% 55%)`:'#16181d'}" stroke="#0d0e11"/>`});
+return s+'</svg>'}
+let sheetV=[],sheetI=0,sheetC=null;
+const SLASH={'G/B':[null,2,0,0,0,3],'A/C♯':[null,4,2,2,2,0],'D/A':[null,0,0,2,3,2],'E/A♭':[4,null,2,1,0,0],'F/C':[null,3,3,2,1,1],'G/D':[null,null,0,0,0,3],'Am/E':[0,0,2,2,1,0],'Em/B':[null,2,2,0,0,0],'D/F♯':[2,null,0,2,3,2],'C/G':[3,3,2,0,1,0],'C/E':[0,3,2,0,1,0],'Dm/F':[1,null,0,2,3,1],'F/A':[null,0,3,2,1,1],'B♭/D':[null,null,0,3,3,1],'E♭/G':[3,null,1,3,4,3]};
+function slashVoicings(vs,bass,name){const out=[];if(SLASH[name])out.push({frets:SLASH[name],label:'With '+NOTES[bass]+' in the bass'});for(const v of vs){const fr=v.frets,i=fr.findIndex(f=>f!=null);const used=fr.filter(f=>f!=null&&f>0),lo=used.length?Math.min(...used):0,hi=used.length?Math.max(...used):0;
+for(const j of [i-1,i-2]){if(j<0)continue;for(let f=0;f<=Math.max(hi,4);f++){if((OPEN_STR[j]+f)%12!==bass)continue;if(f>0&&(Math.max(hi,f)-Math.min(lo||f,f)>3))continue;const nf=fr.slice();nf[j]=f;if(j===i-2)nf[i-1]=null;out.push({frets:nf,label:'With '+NOTES[bass]+' in the bass'});break}if(out.length&&out[out.length-1].frets[j]!==undefined&&out[out.length-1].frets[j]!==null)break}}
+const seen=new Set();return out.filter(v=>{const k=v.frets.join();if(seen.has(k))return false;seen.add(k);return true})}
+function openSheet(name){const p=parseChord(name);if(!p)return;sheetC=p;sheetV=voicings(p.t);if(p.bass>=0)sheetV=[...slashVoicings(sheetV,p.bass,name),...sheetV];sheetI=0;
+$('shName').textContent=name;$('shName').style.backgroundImage=`linear-gradient(110deg,${p.t.iv.map(i=>col(p.t.root+i)).join(',')})`;
+$('shFull').textContent=NOTES[p.t.root]+' '+QNAME[p.t.q]+(p.bass>=0?' with '+NOTES[p.bass]+' in the bass':'');
+$('shNotes').innerHTML=p.t.iv.map(i=>{const pc=(p.t.root+i)%12;return`<span style="--h:${hue(pc)}">${NOTES[pc]}</span>`}).join('');
+$('shPiano').innerHTML=pianoSVG(p.t,p.bass);drawVoicing();const sh=$('sheet');sh.hidden=false;requestAnimationFrame(()=>sh.classList.add('open'));$('shClose').focus()}
+function drawVoicing(){const v=sheetV[sheetI];$('shGtr').innerHTML=v?guitarSVG(v,sheetC.t):'<p class="lbl">No guitar shape for this one yet.</p>';
+$('shVoice').textContent=v?`${v.label} · ${sheetI+1} of ${sheetV.length}`:'';$('shPrev').disabled=sheetI<=0;$('shNext').disabled=sheetI>=sheetV.length-1;
+$('shBass').textContent=sheetC.bass>=0?`Slash chord: let ${NOTES[sheetC.bass]} ring as the lowest note (or have the bass play it).`:'';}
+function closeSheet(){const sh=$('sheet');sh.classList.remove('open');setTimeout(()=>sh.hidden=true,220)}
+$('shPrev').addEventListener('click',()=>{if(sheetI>0){sheetI--;drawVoicing()}});
+$('shNext').addEventListener('click',()=>{if(sheetI<sheetV.length-1){sheetI++;drawVoicing()}});
+$('shClose').addEventListener('click',closeSheet);$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closeSheet()});
+document.addEventListener('click',e=>{const c=e.target.closest('[data-chord]');if(c)openSheet(c.dataset.chord)});
+$('chord').addEventListener('click',()=>{if(tr.shown)openSheet(tr.shown)});
+
+/* ===== tools: capo + transpose ===== */
+let tool='capo',semis=0;
+const EASY={major:[0,7,2,9,4],minor:[9,4,2]};
+function chip(name,small,on){const h=hue(rootOf(name));return`<button class="chip" data-chord="${name}" style="--h:${h}">${name}${small?`<small>${small}</small>`:''}</button>`}
+function shiftName(name,n){const p=parseChord(name);if(!p)return name;const r=(p.t.root+n+120)%12;return NOTES[r]+p.t.q+(p.bass>=0?'/'+NOTES[(p.bass+n+120)%12]:'')}
+function progression(){const seq=[];for(const h of [...hist].reverse()){if(seq[seq.length-1]!==h)seq.push(h)}return seq.slice(-8)}
+function renderTools(){document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===tool)));const box=$('toolBody'),k=tr.key;
+if(tool==='capo'){if(!k){box.innerHTML='<div class="empty">Play a bit so I can find the key, then I\'ll show the easiest capo spots.</div>';return}
+const opts=EASY[k.mode].map(s=>({s,c:(k.r-s+12)%12})).filter(o=>o.c<=7).sort((a,b)=>a.c-b.c).slice(0,3);
+box.innerHTML=opts.map(o=>{const pick=k.mode==='major'?[0,3,4,5]:[0,3,4,5];const ch=pick.map(i=>{const [iv,q,rn]=DIA[k.mode][i];return chip(NOTES[(o.s+iv)%12]+q,rn)}).join('');
+return`<div class="capo"><div class="ch"><b>${o.c===0?'No capo':'Capo '+o.c}</b><span>Play ${NOTES[o.s]} ${k.mode} shapes · sounds in ${keyName(k)}</span></div><div class="row4">${ch}</div></div>`}).join('')+'<p class="hint">Tap a chord to see the shape.</p>'}
+else{const src=progression().length?progression():(k?DIA[k.mode].map(([iv,q])=>NOTES[(k.r+iv)%12]+q):[]);
+if(!src.length){box.innerHTML='<div class="empty">Play some chords first. Transpose works on what you just played.</div>';return}
+const kt=k?{r:(k.r+semis+120)%12,mode:k.mode}:null;
+box.innerHTML=`<div class="tp"><button class="btn2 sq" id="tpDown" aria-label="Down a half step">−</button><div class="tpv"><b>${semis>0?'+':''}${semis}</b><span>${semis===0?'Original key':Math.abs(semis)+' half step'+(Math.abs(semis)>1?'s':'')+(semis>0?' up':' down')}</span></div><button class="btn2 sq" id="tpUp" aria-label="Up a half step">+</button></div>
+${k?`<p class="tpk">${keyName(k)} → <b style="color:hsl(${hue(kt.r)} 90% 72%)">${keyName(kt)}</b></p>`:''}
+<div class="lbl2">${progression().length?'What you played':'Chords in the key'}</div><div class="strip">${src.map(n=>chip(n)).join('')}</div>
+<div class="lbl2">Transposed</div><div class="strip">${src.map(n=>chip(shiftName(n,semis))).join('')}</div>
+${semis>0&&semis<=7?`<p class="hint">Or keep the original shapes and put a capo on fret ${semis}.</p>`:''}${semis!==0?'<button class="btn2" id="tpReset">Reset</button>':''}`;
+$('tpDown').onclick=()=>{semis=Math.max(-11,semis-1);renderTools()};$('tpUp').onclick=()=>{semis=Math.min(11,semis+1);renderTools()};if($('tpReset'))$('tpReset').onclick=()=>{semis=0;renderTools()}}}
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{tool=b.dataset.tool;renderTools()}));
+
+renderTools();
 }
 </script>
 
