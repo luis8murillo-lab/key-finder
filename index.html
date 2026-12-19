@@ -198,6 +198,7 @@ body[data-tab=listen] [data-page=listen],body[data-tab=tuner] [data-page=tuner],
 </style>
 <section class="wrap" data-page="songs">
 <h1 class="ptitle">Songs</h1>
+<button class="btn2 addSong" id="addSong">+ Type or paste chords</button>
 <div class="songs" id="songs"></div>
 <div class="rec">
 <h3>Analyze a recording</h3>
@@ -276,6 +277,22 @@ body[data-tab=songs] .dock,body[data-tab=tools] .dock{display:none}
 .cell{min-width:0;min-height:56px;border-radius:12px;font:600 20px "Inter Tight",sans-serif;letter-spacing:-.02em;color:var(--ink);background:var(--s1);border:1px solid var(--line)}
 .rep{position:absolute;top:-18px;right:0;font:600 11px Inter,sans-serif;color:var(--mute)}
 #cvPlay{width:100%;min-height:52px;margin:16px 0 0;font-size:16px}
+.cvEdBar{display:flex;gap:8px;margin:6px 0 10px}.cvEdBar .btn2{flex:1}
+#cvBody.editing{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#cvBody.editing .cell{position:relative}#cvBody.editing .cell.sel{outline:2px solid var(--ink);outline-offset:1px}
+#cvBody.editing .cell i{position:absolute;top:3px;left:6px;font:500 10px Inter,sans-serif;color:var(--mute);font-style:normal}
+#edPanel{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 6px;margin-top:8px}
+.edRow{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}.edRow::-webkit-scrollbar{display:none}
+.edRow button{flex:0 0 auto;min-width:40px;height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--s1);color:var(--ink);font:600 14px Inter,sans-serif}
+#edRoot{display:grid;grid-template-columns:repeat(6,1fr)}#edQual{display:grid;grid-template-columns:repeat(4,1fr)}#edBass{display:grid;grid-template-columns:repeat(7,1fr)}#edRoot button,#edQual button,#edBass button{min-width:0;padding:0 2px}#edBass button{font-size:13px}
+.edRow button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.edLbl{font:600 10px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:4px 0}
+.edAct{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+#imp textarea{width:100%;min-height:200px;border-radius:14px;border:1px solid var(--line);background:var(--s1);color:var(--ink);padding:12px;font:15px/1.45 ui-monospace,Menlo,monospace;resize:vertical;box-sizing:border-box}
+#imp input{width:100%;box-sizing:border-box;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--s1);color:var(--ink);padding:0 12px;font:16px Inter,sans-serif;margin-bottom:10px}
+#impPrev{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;min-height:24px}#impInfo{color:var(--mute);font-size:13px;margin:6px 0 12px}
+.impRow{display:flex;gap:8px;align-items:center;margin-bottom:10px}.impRow input{margin:0!important;width:96px!important}.impRow span{color:var(--mute);font-size:14px}
+.addSong{width:100%;margin-bottom:12px}
 .cvAct{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 #cvDel{color:var(--acc)}
 #cvCopyBox{width:100%;height:160px;margin-top:12px;background:var(--s1);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:13px/1.4 ui-monospace,monospace}
@@ -334,13 +351,28 @@ body[data-tab=songs] .dock,body[data-tab=tools] .dock{display:none}
 <input id="cvTitle" aria-label="Song title" maxlength="80">
 <div id="cvMeta"></div>
 <div class="cvTp"><button class="btn2" id="cvDown" aria-label="Transpose down">−</button><span id="cvShift">Original key</span><button class="btn2" id="cvUp" aria-label="Transpose up">+</button></div>
+<div class="cvEdBar"><button class="btn2" id="cvEdit">✎ Edit chords</button></div>
 <div id="cvBody"></div>
-<p class="hint">Tap a chord for the shape.</p>
+<div id="edPanel" hidden>
+<div class="edLbl">Chord</div><div class="edRow" id="edRoot"></div>
+<div class="edRow" id="edQual"></div>
+<div class="edLbl">Bass note</div><div class="edRow" id="edBass"></div>
+<div class="edAct"><button class="btn2" id="edIns">+ Add</button><button class="btn2" id="edDel">Delete</button><button class="btn2" id="edUndo" disabled>Undo</button><button class="btn2 pri" id="edDone">Done</button></div>
+</div>
+<p class="hint" id="cvHint">Tap a chord for the shape.</p>
 <button class="btn2 pri" id="cvPlay">▶ Play along</button>
 <div class="cvAct"><button class="btn2" id="cvSave" hidden>Save to my songs</button><button class="btn2" id="cvCopy">Copy text</button><button class="btn2" id="cvLink">Share link</button><button class="btn2" id="cvDel">Delete</button></div>
 <textarea id="cvCopyBox" hidden readonly aria-label="Chart text"></textarea>
 </div></div>
 
+<div id="imp" class="ov" hidden role="dialog" aria-modal="true" aria-label="Add a song by chords"><div class="wrap">
+<div class="ovTop"><span class="lbl">Add chords</span><button class="x" id="impClose" aria-label="Close">✕</button></div>
+<input id="impTitle" placeholder="Song title" maxlength="80" aria-label="Song title">
+<textarea id="impText" placeholder="Type chords like:  C G Am F&#10;&#10;Or paste a whole chord sheet from a chords website. Lyrics are skipped, [Verse] labels and x2 repeats work." aria-label="Chords"></textarea>
+<div class="impRow"><input id="impBpm" type="number" inputmode="numeric" min="40" max="240" placeholder="BPM" aria-label="Tempo in BPM"><span>Tempo (optional) · 1 chord = 1 bar</span></div>
+<div id="impPrev"></div><div id="impInfo">Chords will show here as you type.</div>
+<button class="btn2 pri" id="impGo" disabled style="width:100%">Create song</button>
+</div></div>
 <div id="paView" class="ov" hidden role="dialog" aria-modal="true" aria-label="Play along"><div class="wrap">
 <div class="ovTop"><span id="paTitle" class="nox"></span><button class="x" id="paClose" aria-label="Close play-along">✕</button></div>
 <div class="paTrack"><div id="paBar"></div></div><div id="paPos"></div>
@@ -589,6 +621,24 @@ drawRing(tr.sm);
 
 /* ===== diagrams ===== */
 const ALLN=NOTES;
+/* ===== chart import ===== */
+/* chord chart import: finds chord lines, ignores lyrics, supports x2 repeats */
+const CH_RE=/^([A-G])([#♯b♭]?)(maj7|M7|Δ7?|maj|min7|m7|min|m|-7|-|dim7?|°|sus2|sus4|sus|7|add9|9|6|5)?(?:\((?:[^)]*)\))?(?:\/([A-G])([#♯b♭]?))?$/;
+const L2={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function accOf(a){return a==='#'||a==='♯'?1:a==='b'||a==='♭'?-1:0}
+function normChord(tok){const m=tok.match(CH_RE);if(!m)return null;const root=(L2[m[1]]+accOf(m[2])+12)%12;let q=m[3]||'';
+const Q={'maj7':'maj7','M7':'maj7','Δ':'maj7','Δ7':'maj7','maj':'','min7':'m7','m7':'m7','-7':'m7','min':'m','m':'m','-':'m','dim':'dim','dim7':'dim','°':'dim','sus2':'sus2','sus4':'sus4','sus':'sus4','7':'7','9':'7','add9':'','6':'','5':''};
+q=Q[q]!==undefined?Q[q]:'';let name=NOTES[root]+q;if(m[4]){const b=(L2[m[4]]+accOf(m[5])+12)%12;if(b!==root)name+='/'+NOTES[b]}return name}
+function parseChart(text){const out=[];let lastLine=null;
+for(let raw of String(text).split(/\r?\n/)){let line=raw.replace(/\[[^\]]*\]/g,' ').replace(/[|:]/g,' ').trim();if(!line)continue;
+const rep=line.match(/(?:^|\s)[x×](\d{1,2})$|\((?:[x×])(\d{1,2})\)$/i);let times=1;if(rep){times=Math.min(16,+(rep[1]||rep[2]));line=line.slice(0,rep.index).trim()}
+if(!line&&rep&&lastLine){for(let k=1;k<times;k++)out.push(...lastLine);continue}
+const toks=line.split(/\s+/).filter(Boolean);const chords=toks.map(t=>normChord(t.replace(/[,.;]+$/,'')));const n=chords.filter(Boolean).length;
+const words=toks.filter(t=>/^[a-z]{2,}/.test(t)).length;
+if(n===0||n/toks.length<.6||words>n)continue;const seq=chords.filter(Boolean);for(let k=0;k<times;k++)out.push(...seq);lastLine=seq}
+return out}
+
+function keyOfNames(names){const acc=new Float64Array(12),chH=new Float64Array(24);for(const n of names){const p=parseChord(n);if(!p)continue;p.t.iv.forEach((i,k)=>acc[(p.t.root+i)%12]+=k===0?1.5:1);const qi=p.t.q===''?0:p.t.q==='m'?1:-1;if(qi>=0)chH[p.t.root*2+qi]+=1}if(!names.length)return null;const all=keyScores(acc,chH);const f=parseChord(names[0]),l=parseChord(names[names.length-1]);for(const k of all){let b=0;if(f&&f.t.root===k.r)b+=.04;if(l&&l.t.root===k.r)b+=.06;k.s+=b}all.sort((a,b)=>b.s-a.s);return{r:all[0].r,mode:all[0].mode}}
 function parseChord(name){const [b,sl]=name.split('/');const t=TPL.find(x=>x.name===b);return t?{t,bass:sl?NOTES.indexOf(sl):-1}:null}
 function guitarSVG(v,t){const op=v.open||OPEN_STR,ns=op.length,fr=v.frets,L=SET.lefty==='1',pos=fr.filter(f=>f!=null&&f>0),mx=pos.length?Math.max(...pos):0,mn=pos.length?Math.min(...pos):0;
 const start=mx<=4?1:mn,sw=ns>4?26:34,x0=40,W=x0+sw*(ns-1)+30,H=272,y0=46,fh=38,nF=5,sx=i=>x0+(L?ns-1-i:i)*sw;let s=`<svg viewBox="0 0 ${W} ${H}" class="gtr" role="img" aria-label="${ns===4?'Ukulele':'Guitar'} diagram${L?', left-handed':''}">`;
@@ -666,7 +716,7 @@ function today(){const d=new Date();return d.toLocaleDateString(undefined,{month
 function makeSong(chords,key,cents,title,keys){return{keys:keys&&keys.length>1?keys.map(k=>({r:k.r,mode:k.mode})):undefined,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:title||('Song · '+today()),created:Date.now(),key:key?{r:key.r,mode:key.mode}:null,cents:Math.round(cents||0),chords}}
 function saveSong(s){songs=[s,...songs.filter(x=>x.id!==s.id)];if(!store.set(songs))toast('Couldn\'t save on this device');renderSongs()}
 function songKeyName(s,shift){if(s.keys&&s.keys.length>1)return s.keys.map(k=>NOTES[(k.r+(shift||0)+120)%12]+' '+k.mode).join(' → ');return s.key?NOTES[(s.key.r+(shift||0)+120)%12]+' '+s.key.mode:'Key unknown'}
-function capoTip(s){if(!s.key)return'';const opts=EASY[s.key.mode].map(x=>({x,c:(s.key.r+chartShift-x+120)%12})).filter(o=>o.c>0&&o.c<=7).sort((a,b)=>a.c-b.c);return opts.length?`Capo ${opts[0].c}, play ${NOTES[opts[0].x]} ${s.key.mode} shapes`:''}
+function capoTip(s){if(!s.key)return'';if(EASY[s.key.mode].includes((s.key.r+chartShift+120)%12))return'';const opts=EASY[s.key.mode].map(x=>({x,c:(s.key.r+chartShift-x+120)%12})).filter(o=>o.c>0&&o.c<=7).sort((a,b)=>a.c-b.c);return opts.length?`Capo ${opts[0].c}, play ${NOTES[opts[0].x]} ${s.key.mode} shapes`:''}
 function chartText(s){const names=s.chords.map(c=>shiftName(c.n,chartShift));const lines=sections(names).map(sec=>'| '+sec.c.join(' | ')+' |'+(sec.x>1?' x'+sec.x:''));
 const sp=spellFor(s.key?{r:(s.key.r+chartShift+120)%12,mode:s.key.mode}:null);return`${s.title}\n`+xlText(`Key: ${songKeyName(s,chartShift)}${s.bpm?' · '+s.bpm+' BPM':''}${capoTip(s)?' · '+capoTip(s):''}\n\n${lines.join('\n')}`,sp)+`\n\nMade with Key Finder · ${SITE}`}
 function b64u(str){return btoa(unescape(encodeURIComponent(str))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -679,12 +729,13 @@ function renderSongs(){const box=$('songs');if(!songs.length){box.innerHTML='<di
 box.innerHTML=songs.map(s=>{const pv=[...new Set(s.chords.map(c=>c.n))].slice(0,6);const h=s.key?hue(s.key.r):220;return`<button class="song" data-song="${s.id}" style="--h:${h}"><span class="st"></span><span class="sn nox"></span><span class="sm">${songKeyName(s)}${s.bpm?' · '+s.bpm+' BPM':''} · ${s.chords.length} chords · ${new Date(s.created).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><span class="sp">${pv.map(n=>`<i style="--h:${hue(rootOf(n))}">${n}</i>`).join('')}</span></button>`}).join('');
 box.querySelectorAll('.song').forEach(b=>{const s=songs.find(x=>x.id===b.dataset.song);b.querySelector('.sn').textContent=s.title})}
 
-function openChart(s){openSong=s;chartShift=0;$('cvTitle').value=s.title;$('cvSave').hidden=!s.shared;$('cvDel').hidden=!!s.shared;drawChart();const v=$('chartView');v.hidden=false;requestAnimationFrame(()=>v.classList.add('open'))}
+function openChart(s){openSong=s;chartShift=0;editing=false;edIdx=-1;edUndo=[];$('edPanel').hidden=true;$('cvEdit').textContent='✎ Edit chords';$('cvPlay').hidden=false;document.querySelector('#chartView .cvAct').hidden=false;$('cvHint').textContent='Tap a chord for the shape.';$('cvTitle').value=s.title;$('cvSave').hidden=!s.shared;$('cvDel').hidden=!!s.shared;drawChart();const v=$('chartView');v.hidden=false;requestAnimationFrame(()=>v.classList.add('open'))}
 function drawChart(){const s=openSong,names=s.chords.map(c=>shiftName(c.n,chartShift));const kt=s.key?{r:(s.key.r+chartShift+120)%12}:null;setSpell(s.key?{r:(s.key.r+chartShift+120)%12,mode:s.key.mode}:null);if(kt)$('chartView').style.setProperty('--kh',hue(kt.r));
 $('cvMeta').textContent=songKeyName(s,chartShift)+(s.bpm?' · '+s.bpm+' BPM':'')+(capoTip(s)?' · '+capoTip(s):'')+(s.cents&&Math.abs(s.cents)>=6?` · tuned ${Math.abs(s.cents)}¢ ${s.cents<0?'flat':'sharp'}`:'');
 $('cvShift').textContent=chartShift===0?'Original key':(chartShift>0?'+':'')+chartShift;
+if(editing){const b=$('cvBody');b.classList.add('editing');b.innerHTML=names.map((n,i)=>`<button class="cell${i===edIdx?' sel':''}" data-ei="${i}" style="--h:${hue(rootOf(n))}"><i>${i+1}</i>${n}</button>`).join('');edPanel();return}$('cvBody').classList.remove('editing');
 $('cvBody').innerHTML=sections(names).map(sec=>`<div class="bar${sec.x>1?' has-rep':''}">${sec.c.map(n=>`<button class="cell" data-chord="${n}" style="--h:${hue(rootOf(n))}">${n}</button>`).join('')}${sec.x>1?`<span class="rep">Play ×${sec.x}</span>`:''}</div>`).join('')}
-function closeChart(){const v=$('chartView');v.classList.remove('open');setTimeout(()=>setSpell(tr.key),230);setTimeout(()=>v.hidden=true,220);if(location.hash.startsWith('#c='))try{history.replaceState(null,'',location.pathname)}catch(e){}}
+function closeChart(){if(editing){editing=false;$('edPanel').hidden=true;$('cvEdit').textContent='✎ Edit chords';$('cvPlay').hidden=false;document.querySelector('#chartView .cvAct').hidden=false;$('cvHint').textContent='Tap a chord for the shape.'}const v=$('chartView');v.classList.remove('open');setTimeout(()=>setSpell(tr.key),230);setTimeout(()=>v.hidden=true,220);if(location.hash.startsWith('#c='))try{history.replaceState(null,'',location.pathname)}catch(e){}}
 $('cvClose').addEventListener('click',closeChart);
 $('cvTitle').addEventListener('input',()=>{if(!openSong)return;openSong.title=$('cvTitle').value.slice(0,80)||'Untitled';if(!openSong.shared)saveSong(openSong)});
 $('cvDown').addEventListener('click',()=>{chartShift=Math.max(-11,chartShift-1);drawChart()});$('cvUp').addEventListener('click',()=>{chartShift=Math.min(11,chartShift+1);drawChart()});
@@ -696,6 +747,43 @@ let delArm=0;$('cvDel').addEventListener('click',()=>{if(Date.now()-delArm>3000)
 $('songs').addEventListener('click',e=>{const b=e.target.closest('[data-song]');if(b){const s=songs.find(x=>x.id===b.dataset.song);if(s)openChart(s)}});
 $('saveSong').addEventListener('click',()=>{const ch=sessionChords();if(!ch.length){toast('Play some chords first');return}const s=makeSong(ch,tr.key,T.cents,null,sessKeys);if(tShown)s.bpm=tShown.bpm;saveSong(s);openChart(s);setTimeout(()=>{$('cvTitle').focus();$('cvTitle').select()},250)});
 $('saveFile').addEventListener('click',()=>{if(!segs.length)return;const s=makeSong(segs.map(x=>({n:x.name,d:+(x.end-x.start).toFixed(1)})),fileKey,T.cents,fileName.replace(/\.[^.]+$/,'').slice(0,60));if(fileBpm)s.bpm=fileBpm;saveSong(s);openChart(s)});
+
+/* ===== edit chords ===== */
+let edIdx=-1,edUndo=[],editing=false;
+const QL=[['','maj'],['m','m'],['7','7'],['maj7','maj7'],['m7','m7'],['sus4','sus4'],['sus2','sus2'],['dim','dim']];
+function edSnap(){edUndo.push(JSON.stringify(openSong.chords));if(edUndo.length>50)edUndo.shift();$('edUndo').disabled=false}
+function edCommit(){if(!openSong.shared)saveSong(openSong);drawChart()}
+function setEditing(on){editing=on;edIdx=on?Math.min(Math.max(edIdx,0),openSong.chords.length-1):-1;$('edPanel').hidden=!on;$('cvEdit').textContent=on?'Done editing':'✎ Edit chords';$('cvHint').textContent=on?'Tap a chord to change it.':'Tap a chord for the shape.';$('cvPlay').hidden=on;document.querySelector('#chartView .cvAct').hidden=on;if(!on){edUndo=[];$('edUndo').disabled=true}drawChart()}
+function edPanel(){const c=openSong.chords[edIdx];if(!c){['edRoot','edQual','edBass'].forEach(i=>$(i).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false')));return}const p=parseChord(shiftName(c.n,chartShift));if(!p)return;
+$('edRoot').innerHTML=NOTES.map((n,i)=>`<button data-r="${i}" aria-pressed="${i===p.t.root}">${xlName(n)}</button>`).join('');
+$('edQual').innerHTML=QL.map(([q,l])=>`<button data-q="${q}" aria-pressed="${q===p.t.q}">${l}</button>`).join('');
+$('edBass').innerHTML=`<button data-b="-1" aria-pressed="${p.bass<0}">none</button>`+NOTES.map((n,i)=>i===p.t.root?'':`<button data-b="${i}" aria-pressed="${i===p.bass}">/${xlName(n)}</button>`).join('');
+const sel=$('cvBody').querySelector('.cell.sel');if(sel)sel.scrollIntoView({block:'nearest',behavior:'smooth'})}
+function xlName(n){try{return typeof spellNote==='function'?spellNote(n):n}catch(e){return n}}
+function edSet(part,val){const c=openSong.chords[edIdx];if(!c)return;const p=parseChord(shiftName(c.n,chartShift));if(!p)return;let r=p.t.root,q=p.t.q,b=p.bass;if(part==='r'){if(b>=0)b=(b+val-r+12)%12;r=val}else if(part==='q')q=val;else b=val;
+let name=NOTES[r]+q;if(b>=0&&b!==r)name+='/'+NOTES[b];if(!parseChord(name))return;const orig=shiftName(name,-chartShift);if(orig===c.n)return;edSnap();c.n=orig;edCommit()}
+$('cvEdit').addEventListener('click',()=>setEditing(!editing));$('edDone').addEventListener('click',()=>setEditing(false));
+$('edRoot').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)edSet('r',+b.dataset.r)});
+$('edQual').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)edSet('q',b.dataset.q)});
+$('edBass').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b)edSet('b',+b.dataset.b)});
+$('edIns').addEventListener('click',()=>{const ch=openSong.chords;const src=ch[edIdx]||ch[ch.length-1]||{n:'C',d:2};edSnap();ch.splice(edIdx+1,0,{n:src.n,d:src.d||2});edIdx++;edCommit()});
+$('edDel').addEventListener('click',()=>{const ch=openSong.chords;if(ch.length<=1){toast('A song needs at least one chord');return}edSnap();ch.splice(edIdx,1);edIdx=Math.min(edIdx,ch.length-1);edCommit()});
+$('edUndo').addEventListener('click',()=>{if(!edUndo.length)return;openSong.chords=JSON.parse(edUndo.pop());edIdx=Math.min(edIdx,openSong.chords.length-1);$('edUndo').disabled=!edUndo.length;edCommit()});
+$('cvBody').addEventListener('click',e=>{if(!editing)return;const b=e.target.closest('[data-ei]');if(!b)return;e.stopPropagation();edIdx=+b.dataset.ei;drawChart()},true);
+
+/* ===== import by typing / pasting ===== */
+let impChords=[];
+function impOpen(){$('impTitle').value='';$('impText').value='';$('impBpm').value='';impUpdate();const v=$('imp');v.hidden=false;requestAnimationFrame(()=>v.classList.add('open'));setTimeout(()=>$('impText').focus(),250)}
+function impClose(){const v=$('imp');v.classList.remove('open');setTimeout(()=>v.hidden=true,220)}
+function impUpdate(){impChords=parseChart($('impText').value).slice(0,500);const k=impChords.length?keyOfNames(impChords):null;setSpell(k);
+$('impPrev').innerHTML=impChords.slice(0,40).map(n=>chip(n)).join('')+(impChords.length>40?`<span class="lbl">+${impChords.length-40} more</span>`:'');
+$('impInfo').textContent=impChords.length?`${impChords.length} chord${impChords.length>1?'s':''} · Key: ${NOTES[k.r]} ${k.mode}`:($('impText').value.trim()?'No chords found yet. Try names like C, Am, F♯m7, B♭, G/B.':'Chords will show here as you type.');$('impGo').disabled=!impChords.length}
+$('impText').addEventListener('input',impUpdate);$('impClose').addEventListener('click',()=>{impClose();setSpell(tr.key)});$('addSong').addEventListener('click',impOpen);
+$('impPrev').addEventListener('click',e=>{if(e.target.closest('[data-chord]'))e.stopPropagation()},true);
+$('impGo').addEventListener('click',()=>{if(!impChords.length)return;const bpm=+$('impBpm').value;const ok=bpm>=40&&bpm<=240;const d=ok?+(240/bpm).toFixed(2):2;
+let title=$('impTitle').value.trim();if(!title){const first=$('impText').value.split(/\n/).map(x=>x.trim()).find(x=>x&&!parseChart(x).length&&!/^\[/.test(x));title=(first||'').slice(0,60)||('Song · '+today())}
+const s=makeSong(impChords.map(n=>({n,d})),keyOfNames(impChords),0,title);if(ok)s.bpm=Math.round(bpm);s.typed=true;saveSong(s);impClose();setTimeout(()=>openChart(s),230);toast('Song added. Tap ▶ Play along to practice')});
+
 renderSongs();
 
 /* ===== mode: chords / tuner ===== */
