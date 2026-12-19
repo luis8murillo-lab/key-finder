@@ -200,6 +200,7 @@ body[data-tab=listen] [data-page=listen],body[data-tab=tuner] [data-page=tuner],
 <div class="mini" id="songTabs"><button data-v="songs" aria-pressed="true">My songs</button><button data-v="sets" aria-pressed="false">Setlists</button></div>
 <div id="setsPane" hidden><button class="btn2 addSong" id="newSet">+ New setlist</button><div id="setList"></div></div>
 <div id="songsPane">
+<div id="stats" class="stCard"></div>
 <button class="btn2 addSong" id="addSong">+ Type or paste chords</button>
 <input id="songFind" type="search" placeholder="Search songs or chords" aria-label="Search songs" hidden>
 <div class="songs" id="songs"></div>
@@ -587,6 +588,17 @@ body[data-tab=songs] .brand,body[data-tab=tools] .brand{visibility:hidden}
 #cvTitle:focus,#svTitle:focus{border-radius:8px}
 .pno{max-width:420px;margin:0 auto}
 #paShape svg{width:150px!important;max-width:none!important;height:auto}
+
+.stCard{background:var(--s1);border-radius:12px;padding:14px 16px 12px;margin:0 0 14px}
+.stNums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stNums div b{display:block;font:700 26px/1.05 var(--serif);letter-spacing:-.03em;color:var(--ink)}.stNums div span{font-size:12px;color:var(--mute)}
+.stBars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:64px;margin-top:14px}
+.stBars i{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-style:normal}
+.stBars i em{display:block;width:100%;max-width:26px;border-radius:5px;background:var(--fill);min-height:4px}
+.stBars i.on em{background:var(--blue)}.stBars i.today small{color:var(--ink);font-weight:700}
+.stBars small{font-size:11px;color:var(--mute);text-transform:uppercase}
+.stEmpty{font-size:14px;color:var(--mute);margin-top:10px}
+.song .best{color:var(--good);font-weight:600}.song .sep{font-style:normal}
 </style>
 <script>
 {
@@ -924,8 +936,8 @@ function shareLink(s){const names=s.chords.map(c=>shiftName(c.n,chartShift));con
 function readShared(){const m=location.hash.match(/^#c=([A-Za-z0-9_-]+)$/);if(!m)return null;try{const o=JSON.parse(unb64u(m[1]));const chords=String(o.c||'').split(' ').filter(n=>parseChord(n)).slice(0,500).map(n=>({n,d:2}));if(!chords.length)return null;
 const key=Array.isArray(o.k)&&o.k[0]>=0&&o.k[0]<12?{r:o.k[0]|0,mode:o.k[1]?'minor':'major'}:null;const kp=Array.isArray(o.p)?o.p.filter(x=>Array.isArray(x)&&x[0]>=0&&x[0]<12).slice(0,12).map(x=>({r:x[0]|0,mode:x[1]?'minor':'major'})):null;const s=makeSong(chords,key,0,String(o.t||'Shared song').slice(0,80),kp);if(o.b>=30&&o.b<=300)s.bpm=o.b|0;if(typeof o.st==='string'&&/^[a-z]{2,10}$/.test(o.st))s.strum=o.st;s.shared=true;return s}catch(e){return null}}
 
-function renderSongs(){const box=$('songs');const fe=$('songFind');fe.hidden=songs.length<5;const qq=(fe.hidden?'':fe.value).trim().toLowerCase();const list=qq?songs.filter(s=>s.title.toLowerCase().includes(qq)||s.chords.some(c=>c.n.toLowerCase()===qq||c.n.toLowerCase().replace('♯','#').replace('♭','b')===qq)):songs;if(qq&&!list.length){box.innerHTML='<div class="empty">No songs match.</div>';return}if(!songs.length){box.innerHTML='<div class="empty">No saved songs yet. Play something, then tap Save song.</div>';return}
-box.innerHTML=list.map(s=>{const pv=[...new Set(s.chords.map(c=>c.n))].slice(0,6);const h=s.key?hue(s.key.r):220;return`<button class="song" data-song="${s.id}" style="--h:${h}"><span class="st"></span><span class="sn nox"></span><span class="sm">${songKeyName(s)}${s.bpm?' · '+s.bpm+' BPM':''} · ${s.chords.length} chords</span><span class="sp">${pv.map(n=>`<i style="--h:${hue(rootOf(n))}">${n}</i>`).join('')}</span></button>`}).join('');
+function renderSongs(){if(typeof renderStats==='function')renderStats();const box=$('songs');const fe=$('songFind');fe.hidden=songs.length<5;const qq=(fe.hidden?'':fe.value).trim().toLowerCase();const list=qq?songs.filter(s=>s.title.toLowerCase().includes(qq)||s.chords.some(c=>c.n.toLowerCase()===qq||c.n.toLowerCase().replace('♯','#').replace('♭','b')===qq)):songs;if(qq&&!list.length){box.innerHTML='<div class="empty">No songs match.</div>';return}if(!songs.length){box.innerHTML='<div class="empty">No saved songs yet. Play something, then tap Save song.</div>';return}
+box.innerHTML=list.map(s=>{const pv=[...new Set(s.chords.map(c=>c.n))].slice(0,6);const h=s.key?hue(s.key.r):220;return`<button class="song" data-song="${s.id}" style="--h:${h}"><span class="st"></span><span class="sn nox"></span><span class="sm">${songKeyName(s)}${s.bpm?' · '+s.bpm+' BPM':''} · ${s.chords.length} chords${typeof STATS!=='undefined'&&STATS.best[s.id]!=null?`<i class="sep"> · </i><span class="best">Best ${STATS.best[s.id]}%</span>`:''}</span><span class="sp">${pv.map(n=>`<i style="--h:${hue(rootOf(n))}">${n}</i>`).join('')}</span></button>`}).join('');
 box.querySelectorAll('.song').forEach(b=>{const s=songs.find(x=>x.id===b.dataset.song);b.querySelector('.sn').textContent=s.title})}
 
 function openChart(s){openSong=s;setTimeout(drawStrum);$('cvStrumOpts').hidden=true;setTimeout(drawSetNav);chartShift=0;editing=false;edIdx=-1;edUndo=[];$('edPanel').hidden=true;$('cvEdit').textContent='✎ Edit chords';$('cvPlay').hidden=false;document.querySelector('#chartView .cvAct').hidden=false;$('cvHint').textContent='Tap a chord for the shape.';$('cvTitle').value=s.title;$('cvSave').hidden=!s.shared;$('cvDel').hidden=!!s.shared;drawChart();const v=$('chartView');v.hidden=false;requestAnimationFrame(()=>v.classList.add('open'))}
@@ -1140,6 +1152,23 @@ $('cvStrumOpts').innerHTML=Object.entries(STRUMS).map(([key,v])=>`<button data-s
 $('cvStrumBtn').addEventListener('click',()=>{$('cvStrumOpts').hidden=!$('cvStrumOpts').hidden});
 $('cvStrumOpts').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b||!openSong)return;openSong.strum=b.dataset.st;if(!openSong.shared)saveSong(openSong);const wasHear=!!hear;hearStop(true);drawStrum();$('cvStrumOpts').hidden=true;if(wasHear)hearStart();else{ensureCtx();ctx.resume().catch(()=>{});const P=STRUMS[openSong.strum].p,e8=60/(openSong.bpm||90)/2,n=shiftName(openSong.chords[0].n,chartShift);[...P].forEach((c,i)=>{if(c!=='.')strum(n,ctx.currentTime+.05+i*e8,i===0,e8*3,c)})}});
 
+
+/* ===== practice stats ===== */
+const STATS=(()=>{let d={};try{d=JSON.parse(localStorage.getItem('kf.stats')||'{}')}catch(e){}return Object.assign({days:{},best:{}},d)})();
+function dayKey(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function statDay(){const k=dayKey();return STATS.days[k]||(STATS.days[k]={s:0,songs:[]})}
+function statSave(){const keys=Object.keys(STATS.days).sort();while(keys.length>90)delete STATS.days[keys.shift()];try{localStorage.setItem('kf.stats',JSON.stringify(STATS))}catch(e){}}
+let statTick=0;
+setInterval(()=>{if(document.hidden)return;if(document.body.classList.contains('listening')||(pa&&pa.playing)||(pi&&pi.on)||hear){statDay().s+=5;if(++statTick%6===0){statSave();if(document.body.dataset.tab==='songs')renderStats()}}},5000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)statSave()});
+function statSong(id,pct){const d=statDay();if(id&&!d.songs.includes(id))d.songs.push(id);if(id&&pct!=null&&(STATS.best[id]==null||pct>STATS.best[id]))STATS.best[id]=pct;statSave();renderStats()}
+function dayActive(k){const d=STATS.days[k];return !!d&&(d.s>=60||d.songs.length>0)}
+function statStreak(){const d=new Date();if(!dayActive(dayKey(d)))d.setDate(d.getDate()-1);let n=0;while(dayActive(dayKey(d))){n++;d.setDate(d.getDate()-1)}return n}
+function renderStats(){const box=$('stats');if(!box)return;const days=[];const d=new Date();d.setDate(d.getDate()-6);for(let i=0;i<7;i++){const k=dayKey(d);days.push({k,wd:d.toLocaleDateString(LANG==='es'?'es':undefined,{weekday:'narrow'}),s:(STATS.days[k]||{}).s||0,today:i===6});d.setDate(d.getDate()+1)}
+const mins=Math.round(days.reduce((a,x)=>a+x.s,0)/60),songsW=new Set(days.flatMap(x=>(STATS.days[x.k]||{}).songs||[])).size,streak=statStreak(),max=Math.max(600,...days.map(x=>x.s));
+box.innerHTML=`<div class="stNums"><div><b>${mins}</b><span>Minutes</span></div><div><b>${streak}</b><span>Day streak</span></div><div><b>${songsW}</b><span>Songs</span></div></div>
+<div class="stBars nox" aria-label="This week">${days.map(x=>`<i class="${x.s>0?'on':''}${x.today?' today':''}"><em style="height:${Math.max(4,Math.round(44*x.s/max))}px"></em><small>${x.wd}</small></i>`).join('')}</div>`+(mins||streak||songsW?'':'<div class="stEmpty">Play for a few minutes and your week shows up here.</div>')}
+
 renderSongs();
 
 /* ===== mode: chords / tuner ===== */
@@ -1217,7 +1246,7 @@ $('paShape').innerHTML=paShapeSVG(cur);
 const nx=[];for(let k=1;k<=3;k++){let j=p.i+k;if(p.loop&&j>p.loop[1])j=p.loop[0]+(j-p.loop[1]-1);if(j<p.items.length)nx.push(p.items[j].n)}
 $('paNext').innerHTML=nx.map((n,k)=>`<button class="chip" data-chord="${n}" style="opacity:${1-k*.25}">${n}<small>${k===0?'next':''}</small></button>`).join('')||'<span class="lbl">Last chord</span>'}
 function paAdvance(hit){const p=pa;if(!p||p.done)return;if(hit){p.hits++;p.streak++;p.best=Math.max(p.best,p.streak)}else{p.misses++;p.streak=0}
-p.i++;if(p.loop&&p.i>p.loop[1])p.i=p.loop[0];if(p.i>=p.items.length){p.done=true;p.i=p.items.length-1}p.t=0;p.hitCur=PAS.mode==='time'&&!!p.lastName&&paBase(p.lastName)===paBase(p.items[p.i].n)&&performance.now()-p.lastT<800;paDraw(hit)}
+p.i++;if(p.loop&&p.i>p.loop[1])p.i=p.loop[0];if(p.i>=p.items.length){p.done=true;p.i=p.items.length-1;const tot=p.hits+p.misses;if(openSong)statSong(openSong.shared?null:openSong.id,tot?Math.round(100*p.hits/tot):null)}p.t=0;p.hitCur=PAS.mode==='time'&&!!p.lastName&&paBase(p.lastName)===paBase(p.items[p.i].n)&&performance.now()-p.lastT<800;paDraw(hit)}
 function paOnChord(name){const p=pa;if(!p||p.done)return;const b=paBase(name);p.lastName=name;p.lastT=performance.now();
 if(PAS.mode==='time'){if(!p.playing)return;if(b===paBase(p.items[p.i].n)&&!p.hitCur){p.hitCur=true;$('paStat').textContent='✓ Nice';$('paStat').classList.add('ok');$('paStat').classList.remove('miss')}return}
 if(b===paBase(p.items[p.i].n))paAdvance(true);else{let j=p.i+1;if(p.loop&&j>p.loop[1])j=p.loop[0];if(p.items[j]&&b===paBase(p.items[j].n)){p.misses++;p.streak=0;p.i=j-1;if(p.loop&&p.i<p.loop[0])p.i=p.loop[1];paAdvance(true)}}}
@@ -1307,7 +1336,7 @@ const ES={
 'Search songs':'Buscar canciones','Search songs or chords':'Buscar canciones o acordes','Sections':'Secciones','Setlist':'Repertorio','Setlist name':'Nombre del repertorio','Setlists':'Repertorios',
 'Settings':'Ajustes','Share link':'Compartir enlace','Show how to play this chord':'Ver cómo tocar este acorde','Shows up once a key is found.':'Aparece cuando se encuentra la tonalidad.',
 'Simple chords':'Acordes simples','Sing or hum. Shows your note and finds the key of your melody.':'Canta o tararea. Muestra tu nota y la tonalidad de tu melodía.',
-'Skip':'Saltar','Song title':'Título de la canción','Strum':'Rasgueo','Basic':'Básico','Folk':'Folk','Eighths':'Corcheas','Reggae':'Reggae','Waltz 3/4':'Vals 3/4','Let it ring':'Dejar sonar','Pop':'Pop','In tune ✓':'Afinado ✓','Guitar diagram':'Diagrama de guitarra','Songs':'Canciones','Start':'Empezar','Start listening':'Empezar a escuchar','Start tuner':'Encender afinador','Stop':'Detener','String':'Cuerda',
+'Skip':'Saltar','Song title':'Título de la canción','Minutes':'Minutos','Day streak':'Racha de días','This week':'Esta semana','Play for a few minutes and your week shows up here.':'Toca unos minutos y aquí verás tu semana.','Strum':'Rasgueo','Basic':'Básico','Folk':'Folk','Eighths':'Corcheas','Reggae':'Reggae','Waltz 3/4':'Vals 3/4','Let it ring':'Dejar sonar','Pop':'Pop','In tune ✓':'Afinado ✓','Guitar diagram':'Diagrama de guitarra','Songs':'Canciones','Start':'Empezar','Start listening':'Empezar a escuchar','Start tuner':'Encender afinador','Stop':'Detener','String':'Cuerda',
 'Strum or pick near the mic.':'Rasguea o puntea cerca del micrófono.','Strum, sing or play piano near your phone. The chord shows in the middle and the key appears below.':'Rasguea, canta o toca piano cerca del teléfono. El acorde aparece en el centro y la tonalidad abajo.',
 'Tap Start':'Toca Empezar','Tap Start and play':'Toca Empezar y a tocar','Tap Start and sing':'Toca Empezar y canta','Tap Start to tune':'Toca Empezar para afinar','Tap a chord':'Toca un acorde',
 'Tap a chord for the shape.':'Toca un acorde para ver cómo se pone.','Tap a chord to change it.':'Toca un acorde para cambiarlo.','Tap a chord to see the shape.':'Toca un acorde para ver cómo se pone.',
@@ -1355,7 +1384,7 @@ const ES_P=[
 [/^(\d+)\/10 · avg (.+) · fastest (.+)$/,(m,a,b,c)=>`${a}/10 · promedio ${b} · más rápido ${c}`],[/^avg$/,()=>'prom.'],[/^Setlist · (.+)$/,(m,a)=>'Repertorio · '+a],[/^Song · (.+)$/,(m,a)=>'Canción · '+a],
 [/^Slash chord: let (.+) ring as the lowest note \(or have the bass play it\)\.$/,(m,a)=>`Acorde con bajo: deja sonar ${a} como nota más grave (o que la toque el bajo).`],
 [/^Slash chord: the bass player covers (.+)\.$/,(m,a)=>`Acorde con bajo: el bajista toca ${a}.`],[/^(.+) in the bass$/,(m,a)=>a+' en el bajo'],
-[/^Recording · (.+)$/,(m,a)=>'Grabación · '+a],[/^(\d+) BPM$/,(m,a)=>a+' BPM'],
+[/^Recording · (.+)$/,(m,a)=>'Grabación · '+a],[/^(\d+) BPM$/,(m,a)=>a+' BPM'],[/^Best (\d+)%$/,(m,a)=>'Mejor '+a+'%'],
 [/^(.+) (major|minor)$/,(m,a,b)=>esT(a)+' '+(b==='major'?'mayor':'menor')]
 ];
 function esT(t){if(!t)return t;const lead=t.match(/^\s*/)[0],trail=t.match(/\s*$/)[0],core=t.trim();if(!core)return t;
