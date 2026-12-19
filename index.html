@@ -61,6 +61,7 @@ body:not([data-mode=tuner]) .tunerOnly{display:none!important}
 #strs button[data-s="-1"]{font:600 13px Inter,sans-serif;color:var(--mute)}
 #strs button[aria-pressed=true]{border-color:hsl(var(--h,220) 85% 60%);background:hsl(var(--h,220) 70% 45% / .25)}
 #strs button.near{box-shadow:0 0 0 2px hsl(var(--h,220) 90% 60%)}
+.lvl{width:160px;height:6px;border-radius:3px;background:var(--card2);margin:12px auto 0;overflow:hidden}#tnLvl{display:block;height:100%;width:0;background:hsl(var(--h) 80% 58%);transition:width .08s}.lvlL{font-size:11px;color:#5f6572;margin-top:4px}
 .tnNote2{color:#5f6572;font-size:13px;margin-top:10px}
 </style>
 <style>
@@ -76,6 +77,7 @@ body:not([data-mode=tuner]) .tunerOnly{display:none!important}
 <div id="tnCents">&nbsp;</div>
 <p id="tnHint">Tap Start to tune</p>
 <div id="tnHz">Standard tuning · A = 440 Hz</div>
+<div class="lvl" aria-hidden="true"><i id="tnLvl"></i></div><div class="lvlL">Mic level</div>
 <div id="strs" role="group" aria-label="String"></div>
 <p class="tnNote2">Auto picks the closest string. Tap a string to lock onto it.</p>
 </section>
@@ -435,7 +437,7 @@ const tMin=Math.max(2,Math.floor(fs/1400)),tMax=Math.min(1299,Math.floor(fs/38))
 let run=0;ycm[0]=1;let best=-1;
 for(let t=1;t<=tMax;t++){let d=0;for(let j=0;j<W;j++){const v=yd[j]-yd[j+t];d+=v*v}run+=d;ycm[t]=run>0?d*t/run:1;
 if(t>tMin&&best<0&&ycm[t-1]<.12&&ycm[t]>ycm[t-1]){best=t-1;break}}
-if(best<0){let m=1;for(let t=tMin;t<=tMax;t++)if(ycm[t]<m){m=ycm[t];best=t}if(m>.3)return null}
+if(best<0){let m=1;for(let t=tMin;t<=tMax;t++)if(ycm[t]<m)m=ycm[t];if(m>.45)return null;const lim=Math.min(.5,m+.12);for(let t=tMin+1;t<tMax;t++)if(ycm[t]<=lim&&ycm[t]<=ycm[t-1]&&ycm[t]<=ycm[t+1]){best=t;break}}
 const a=ycm[best-1],b=ycm[best],c=ycm[best+1]??b,den=a-2*b+c,p=den>0?.5*(a-c)/den:0;
 return{f:fs/(best+p),clarity:1-ycm[best]}}
 
@@ -641,7 +643,7 @@ $('saveFile').addEventListener('click',()=>{if(!segs.length)return;const s=makeS
 renderSongs();
 
 /* ===== mode: chords / tuner ===== */
-let mode='chords',lockStr=-1,centsHist=[],lastPitchT=0;
+let mode='chords',lockStr=-1,centsHist=[],lastPitchT=0,tnTarget=null,tnEma=null;
 const STR=[['E',40],['A',45],['D',50],['G',55],['B',59],['e',64]];
 $('strs').innerHTML='<button data-s="-1" aria-pressed="true">Auto</button>'+STR.map(([n,m],i)=>`<button data-s="${i}" aria-pressed="false" style="--h:${hue(m%12)}">${n}</button>`).join('');
 $('strs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;lockStr=+b.dataset.s;$('strs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
@@ -652,17 +654,17 @@ function setMode(m){mode=m;document.body.dataset.mode=m;document.querySelectorAl
 if(m==='tuner'){centsHist=[];$('tnNote').textContent='—';$('tnHint').textContent=stream?'Play one string at a time':'Tap Start to tune'}
 $('goTxt').textContent=stream?'Stop':(m==='tuner'?'Start tuner':'Start listening')}
 document.querySelectorAll('#modeSeg button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
-function tunerStep(level){const thr=.012*Math.pow(.7,+$('sens').value-5);
+function tunerStep(level){const thr=.0012*Math.pow(.7,+$('sens').value-5);$('tnLvl').style.width=Math.min(100,Math.sqrt(level/.05)*100)+'%';
 if(level<thr){if(performance.now()-lastPitchT>1500){$('tnHint').textContent='Play one string at a time';$('tuner').classList.remove('good')}return}
-const r=pitchYIN(buf,ctx.sampleRate);if(!r||r.clarity<.8)return;lastPitchT=performance.now();
+const r=pitchYIN(buf,ctx.sampleRate);if(!r||r.clarity<.6){if(performance.now()-lastPitchT>800)$('tnHint').textContent='Hearing sound — let one string ring';return}lastPitchT=performance.now();
 const midi=69+12*Math.log2(r.f/440);let target,si=-1;
 if(lockStr>=0){si=lockStr;target=STR[si][1];if(Math.abs(midi-target)>6)return}
 else{target=Math.round(midi);let bd=9;STR.forEach(([n,m],i)=>{const d=Math.abs(midi-m);if(d<1.5&&d<bd){bd=d;si=i;target=m}})}
-const c=(midi-target)*100;centsHist.push(c);if(centsHist.length>5)centsHist.shift();const sm=[...centsHist].sort((a,b)=>a-b)[centsHist.length>>1];
+const c=(midi-target)*100;if(target!==tnTarget){tnTarget=target;centsHist=[];tnEma=null}centsHist.push(c);const keep=level<.01?9:5;while(centsHist.length>keep)centsHist.shift();const med=[...centsHist].sort((a,b)=>a-b)[centsHist.length>>1];tnEma=tnEma==null?med:tnEma+(med-tnEma)*(level<.01?.25:.5);const sm=tnEma;
 const pc=((target%12)+12)%12;$('tnNote').textContent=NOTES[pc];$('tnOct').textContent=Math.floor(target/12)-1;$('tuner').style.setProperty('--h',hue(pc));
 $('tnHz').textContent=r.f.toFixed(1)+' Hz';const cl=Math.max(-50,Math.min(50,sm));$('needle').setAttribute('transform',`rotate(${(cl/50*60).toFixed(1)} 150 160)`);
 const good=Math.abs(sm)<=4;$('tuner').classList.toggle('good',good);$('tnCents').textContent=(sm>0?'+':'')+Math.round(sm)+'¢';
-$('tnHint').textContent=good?'In tune ✓':sm<0?'Too low · tighten (tune up)':'Too high · loosen (tune down)';
+$('tnHint').textContent=level<.006?'Quiet signal · move the phone closer':good?'In tune ✓':sm<0?'Too low · tighten (tune up)':'Too high · loosen (tune down)';
 $('strs').querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('near',+b.dataset.s===si))}
 
 /* ===== instrument ===== */
