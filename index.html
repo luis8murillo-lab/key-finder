@@ -1015,14 +1015,35 @@ function synBus(){ensureCtx();if(!synOut){const comp=ctx.createDynamicsCompresso
 function voicing(name){const p=parseChord(name);if(!p)return[];const r=p.t.root,b=p.bass>=0?p.bass:r;const bass=40+((b-4+12)%12);const out=[bass];
 const tones=p.t.iv.map(i=>(r+i)%12);let lo=52;for(const pc of tones){let m=lo+((pc-lo)%12+12)%12;out.push(m)}
 const top=out.slice(1).sort((a,b)=>a-b);if(top.length<4)top.push(top[0]+12);if(p.t.iv.length===3)out.push(bass+7+((r-b+12)%12===0?0:0));return [out[0],...top].filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>a-b)}
-function synNote(m,t,vel,dur){const f=440*Math.pow(2,(m-69)/12)*Math.pow(2,(SET.a4?Math.log2(SET.a4/440):0)),o=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();
-if(SYN.snd==='piano'){o.type='triangle';o2.type='sine';o2.frequency.value=f*2;lp.frequency.setValueAtTime(Math.min(9000,f*8),t);lp.frequency.exponentialRampToValueAtTime(Math.max(300,f*2),t+dur)}
-else{o.type='sawtooth';o2.type='triangle';o2.frequency.value=f*1.003;lp.frequency.setValueAtTime(Math.min(7000,f*10),t);lp.frequency.exponentialRampToValueAtTime(Math.max(250,f*1.5),t+.35)}
-o.frequency.value=f;lp.Q.value=.7;const g2=ctx.createGain();g2.gain.value=SYN.snd==='piano'?.35:.5;
-g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel,t+.004);g.gain.exponentialRampToValueAtTime(vel*.35,t+.18);g.gain.exponentialRampToValueAtTime(.0005,t+dur);
-o.connect(lp);o2.connect(g2);g2.connect(lp);lp.connect(g);g.connect(synBus());o.start(t);o2.start(t);o.stop(t+dur+.05);o2.stop(t+dur+.05)}
-function strum(name,t,accent,dur,dir){const v=voicing(name);if(!v.length)return;const n=v.length,gap=SYN.snd==='piano'?.004:(dir==='U'?.012:.018),vel=(accent?.22:dir==='U'?.1:.13)/Math.sqrt(n);
-const up=dir?dir==='U'&&SYN.snd!=='piano':!accent&&SYN.snd!=='piano';const vv=dir==='U'&&SYN.snd!=='piano'?v.slice(Math.max(1,v.length-4)):v;v.length=0;v.push(...vv);(up?[...v].reverse():v).forEach((m,k)=>synNote(m,t+k*gap,vel*(m<50?1.3:1),Math.min(dur||1.6,2.4)))}
+/* ===== instrument sound: plucked-string guitar + piano, rendered once per note and cached ===== */
+const SBUF=new Map();let gVoices=[];
+function a4r(){return SET.a4?SET.a4/440:1}
+function guitarBuf(m){const sr=ctx.sampleRate,key='g'+m+'@'+sr;if(SBUF.has(key))return SBUF.get(key);
+const f=440*Math.pow(2,(m-69)/12),Td=Math.max(1.4,3.6-(m-40)*.07),dur=Math.min(4.5,Td*1.15),n=Math.floor(sr*dur),L=Math.max(4,Math.floor(sr/f-.5));
+const b=ctx.createBuffer(1,n,sr),d=b.getChannelData(0),ring=new Float32Array(L);let p=0;const br=.38+Math.min(.3,(m-40)*.008);
+for(let i=0;i<L;i++){const r=Math.random()*2-1;p=p*(1-br)+r*br;ring[i]=p}
+const pp=Math.max(1,Math.round(L*.18));for(let i=L-1;i>=pp;i--)ring[i]-=.6*ring[i-pp];
+const s=Math.pow(10,-2/(f*Td));let idx=0,x1=0,y1=0,pk=0;
+for(let i=0;i<n;i++){const a=ring[idx],nx=ring[idx+1===L?0:idx+1];ring[idx]=s*(.5*a+.5*nx);idx=idx+1===L?0:idx+1;const y=a-x1+.995*y1;x1=a;y1=y;d[i]=y;const q=y<0?-y:y;if(q>pk)pk=q}
+const g=.6/(pk||1);for(let i=0;i<n;i++)d[i]*=g;const o={b,rate:f*(L+.5)/sr};SBUF.set(key,o);return o}
+function pianoBuf(m){const sr=Math.min(ctx.sampleRate,48000),key='p'+m+'@'+ctx.sampleRate;if(SBUF.has(key))return SBUF.get(key);
+const f=440*Math.pow(2,(m-69)/12),dur=Math.max(1.6,3.4-(m-48)*.03),n=Math.floor(ctx.sampleRate*dur),b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0),R=ctx.sampleRate,B=.00035*Math.pow(2,(m-60)/24);
+const H=Math.min(12,Math.floor(9000/f));let pk=0;const parts=[];
+for(let h=1;h<=H;h++){const fh=f*h*Math.sqrt(1+B*h*h);if(fh>R/2.2)break;parts.push([fh,Math.pow(h,-1.15)*(h===1?1:.9),1.1+h*.55+(m-48)*.035,Math.random()*6.28])}
+for(const [fh,a,k,ph] of parts){for(const [mul,amp,p0] of [[1,a,ph],[1.0007,.6*a,ph*1.3]]){const w=6.283185*fh*mul/R,c=Math.cos(w),sn=Math.sin(w),dec=Math.exp(-k/R);let x=Math.cos(p0)*amp,y=Math.sin(p0)*amp;const lim=Math.min(n,Math.ceil(R*9.2/k));for(let i=0;i<lim;i++){d[i]+=y;const nx=(x*c-y*sn)*dec;y=(x*sn+y*c)*dec;x=nx}}}
+for(let i=0;i<n;i++){if(i<R*.003)d[i]*=i/(R*.003);const q=d[i]<0?-d[i]:d[i];if(q>pk)pk=q}
+const g=.6/(pk||1);for(let i=0;i<n;i++)d[i]*=g;const o={b,rate:1};SBUF.set(key,o);return o}
+function synNote(m,t,vel,dur){const pn=SYN.snd==='piano',o=pn?pianoBuf(m):guitarBuf(m),src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=o.b;src.playbackRate.value=o.rate*a4r();
+const v=vel*(pn?2.1:2.6),end=t+Math.max(.15,dur);g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,end);g.gain.linearRampToValueAtTime(0,end+.12);
+src.connect(g);g.connect(synBus());src.start(t);src.stop(end+.15);if(!pn){gVoices.push({g,t,end});if(gVoices.length>24)gVoices=gVoices.filter(x=>x.end>ctx.currentTime)}}
+function dampGuitar(t){for(const x of gVoices){if(x.t<t&&x.end>t){try{x.g.gain.cancelScheduledValues(t);x.g.gain.setTargetAtTime(0,t,.025)}catch(e){}x.end=t}}gVoices=gVoices.filter(x=>x.end>t)}
+function guitarNotes(name){const p=parseChord(name);if(!p)return[];const vs=voicings(p.t);if(!vs.length)return voicing(name);let ns=voicingNotes(vs[0].frets);
+if(p.bass>=0&&ns.length&&(ns[0]%12)!==p.bass){let b=ns[0]-((ns[0]-p.bass)%12+12)%12;if(b<40)b+=12;if(b>=ns[0])b-=12;if(b>=40)ns=[b,...ns.slice(1)];else ns=[b+12,...ns.slice(1)].sort((a,c)=>a-c)}return ns}
+function prewarm(names){const pn=SYN.snd==='piano',ms=new Set();names.forEach(n=>(pn?voicing(n):guitarNotes(n)).forEach(m=>ms.add(m)));const list=[...ms];let i=0;const go=()=>{if(i>=list.length||!ctx)return;pn?pianoBuf(list[i]):guitarBuf(list[i]);i++;setTimeout(go,0)};setTimeout(go,0)}
+function strum(name,t,accent,dur,dir){const pn=SYN.snd==='piano';let v=pn?voicing(name):guitarNotes(name);if(!v.length)return;
+if(!pn){dampGuitar(t);if(dir==='U')v=v.slice(Math.max(0,v.length-4))}
+const n=v.length,gap=pn?.004:(dir==='U'?.011:.016),vel=(accent?.22:dir==='U'?.1:.13)/Math.sqrt(n),up=dir?dir==='U'&&!pn:false;
+(up?[...v].reverse():v).forEach((m,k)=>synNote(m,t+k*gap+(pn?0:Math.random()*.004),vel*(m<50?1.2:1)*(.9+Math.random()*.2),Math.min(dur||1.6,pn?2.6:3)))}
 /* chart playback */
 let hear=null;
 function hearSchedule(){const h=hear;if(!h)return;const ahead=ctx.currentTime+.25;while(h.ev<h.events.length&&h.t0+h.events[h.ev].t<ahead){const e=h.events[h.ev];strum(e.n,Math.max(ctx.currentTime,h.t0+e.t),e.a,e.len,e.dir);h.ev++}}
@@ -1035,7 +1056,7 @@ const names=openSong.chords.map(c=>shiftName(c.n,chartShift)),bpm=openSong.bpm||
 const P=STRUMS[songStrum(openSong)].p,e8=beat/2;for(let i=0;i<names.length;i++){const d=Math.max(.4,+openSong.chords[i].d||2);starts.push(t);const ns=Math.max(1,Math.floor(d/e8+.01));let any=false;for(let k=0;k<ns;k++){const c=P[k%P.length];if(c==='.')continue;any=true;events.push({t:t+k*e8,n:names[i],a:k%P.length===0||(P.length===8&&k%8===4&&c==='D'),dir:c,len:Math.min(2.2,e8*3)})}if(!any)events.push({t,n:names[i],a:true,dir:'D',len:Math.min(2.2,d)});t+=d}
 const secMap=[];{let i=0,si=0;for(const sec of sections(names)){const L=sec.c.length*sec.x;for(let k=0;k<L;k++)secMap[i+k]=si;i+=L;si++}}
 hear={e8,P,names,events,starts,sec:secMap,end:t,ev:0,idx:0,t0:ctx.currentTime+.08,drawn:false};$('hearBar').hidden=false;$('cvHear').textContent='■ Stop';$('hearSnd').textContent=SYN.snd==='piano'?'Piano':'Guitar';
-hear.iv=setInterval(hearSchedule,40);hearSchedule();hearFrame()}
+prewarm([...new Set(names)]);hear.iv=setInterval(hearSchedule,40);hearSchedule();hearFrame()}
 function hearStop(quiet){strumMark('cvStrum',-1);if(!hear)return;clearInterval(hear.iv);cancelAnimationFrame(hear.raf);hear=null;$('hearBar').hidden=true;$('cvHear').textContent='♪ Hear it';document.querySelectorAll('#cvBody .cell.playing').forEach(c=>c.classList.remove('playing'));if(synOut&&!quiet){const g=synOut;g.gain.setTargetAtTime(0,ctx.currentTime,.05);setTimeout(()=>{g.disconnect();if(synOut===g)synOut=null},300)}else if(synOut&&quiet){const g=synOut;g.gain.setTargetAtTime(0,ctx.currentTime,.03);setTimeout(()=>{try{g.disconnect()}catch(e){}},300);synOut=null}}
 $('cvHear').addEventListener('click',()=>hear?hearStop():hearStart());
 $('hearSnd').addEventListener('click',()=>{SYN.snd=SYN.snd==='piano'?'guitar':'piano';try{localStorage.setItem('kf.snd',SYN.snd)}catch(e){}$('hearSnd').textContent=SYN.snd==='piano'?'Piano':'Guitar';strum(hear?hear.names[hear.idx]:'C',ctx.currentTime+.02,true,1.2)});
