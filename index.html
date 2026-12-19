@@ -231,9 +231,14 @@ body[data-tab=listen] [data-page=listen],body[data-tab=tuner] [data-page=tuner],
 .lbl2{font-size:12px;color:var(--mute);margin:16px 0 6px}
 #toolBody .btn2{margin-top:12px}
 [data-page=tools] .seg{grid-template-columns:repeat(4,1fr)}
-.earTop{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.earTop .mini{flex:1;display:grid!important;grid-template-columns:1fr 1fr;width:100%}.earTop .mini button{width:100%}
+.earTop{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.earTop .mini{flex:1;display:grid!important;grid-template-columns:1fr 1fr 1fr;width:100%}.earTop .mini button{width:100%}
 .earLv{display:flex;gap:6px;margin:10px 0 14px}.earLv button{flex:1;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--s1);color:var(--ink);font:600 13px Inter,sans-serif}.earLv button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .earCard{border:1px solid var(--line);border-radius:22px;padding:18px;text-align:center;background:var(--s1)}
+#piNow{font:700 72px "Inter Tight",sans-serif;letter-spacing:-.04em;color:var(--ink);line-height:1;min-height:76px;margin-top:4px}
+#piShape{min-height:120px;display:flex;justify-content:center}#piShape svg{max-height:150px;width:auto}
+#piTime{font:600 15px Inter,sans-serif;color:var(--mute);min-height:20px}#piTime.ok{color:#1f9d55}
+.piBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.earCard.hit{animation:hitp .35s}@keyframes hitp{0%{box-shadow:0 0 0 0 #1f9d5588}100%{box-shadow:0 0 0 18px #1f9d5500}}
 #earPlay{width:96px;height:96px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:34px;margin:4px auto 10px;display:grid;place-items:center}
 #earPlay:active{transform:scale(.96)}
 #earQ{color:var(--mute);font-size:14px;min-height:20px}#earFb{font:700 22px "Inter Tight",sans-serif;letter-spacing:-.02em;min-height:30px;margin-top:6px;color:var(--ink)}
@@ -589,7 +594,7 @@ function process(dt){an.getFloatTimeDomainData(buf);if(mode==='tuner'){tunerStep
 if(level<thr){tempoTick();tr.quiet();drawRing(tr.sm);if(!player)setStatus('Listening… play something.');return}
 if(!player)setStatus('Hearing you.');
 tempoTick();decayTune(.985);let a;if(inst==='voice'){a=voiceFrame();if(!a){drawRing(tr.sm);return}}else a=analyze(buf,0,sr,true);const ev=tr.step(a,level,dt);
-if(ev.chord&&inst!=='voice'){showChord(ev.chord.t,ev.chord.name);logChord(ev.chord.name,tr.t);if(pa)paOnChord(ev.chord.name)}sessEnd=tr.t;
+if(ev.chord&&inst!=='voice'){showChord(ev.chord.t,ev.chord.name);logChord(ev.chord.name,tr.t);if(pa)paOnChord(ev.chord.name);if(pi&&pi.on)piOnChord(ev.chord.name)}sessEnd=tr.t;
 if(ev.key){{const nk={r:ev.key.k.r,mode:ev.key.k.mode},cf=ev.key.changedFrom;if(!sessKeys.length)sessKeys.push(nk);else if(cf){sessKeys[sessKeys.length-1]={r:cf.r,mode:cf.mode};sessKeys.push(nk)}else sessKeys[sessKeys.length-1]=nk}showKey(ev.key.k);showConf(ev.key.k.margin,true);if(ev.key.changedFrom)toast('Key change: '+keyName(ev.key.changedFrom)+' → '+keyName(ev.key.k))}
 else if(ev.keyConf!=null)showConf(ev.keyConf);
 if(tr.accN%6===0)showTuning();
@@ -857,10 +862,10 @@ function earChord(it){if(EAR.mode==='type')return NOTES[it.root]+it.a;const [iv,
 function earPlayQ(){const it=ear&&ear.q[ear.i];if(!it)return;ensureCtx();ctx.resume().catch(()=>{});const t=ctx.currentTime+.05;
 if(EAR.mode==='key'){const k=it.root;['','m','',''].forEach((_,j)=>{});const cad=[[0,''],[5,''],[7,''],[0,'']];cad.forEach(([iv,q],j)=>strum(NOTES[(k+iv)%12]+q,t+j*.55,true,.6));strum(earChord(it),t+cad.length*.55+.45,true,2)}
 else{const n=earChord(it);strum(n,t,true,1.8);const v=voicing(n);v.slice(1).forEach((m,j)=>synNote(m,t+1.1+j*.22,.07,1.2))}}
-function buildEar(){const box=$('toolBody');box.dataset.built='ear';if(!ear)earRound();
+function buildEar(){const box=$('toolBody');box.dataset.built='ear';if(EAR.mode==='play'){buildPlay();return}piStop();if(!ear)earRound();
 const opts=EAR.mode==='type'?EAR_TYPES[EAR.lv].map(([a,l,h])=>({a,l,h})):EAR_KEY[EAR.lv].map(i=>({a:i,l:DIA.major[i][2],h:['home','','','','','',''][i]||''}));
 const today=earDay(),streakTxt=EAR.days>0&&EAR.last?`${EAR.days} day${EAR.days>1?'s':''} in a row`:'Practice daily to build a streak';const bk=EAR.mode+EAR.lv;
-box.innerHTML=`<div class="earTop"><div class="mini" id="earMode"><button data-v="type" aria-pressed="${EAR.mode==='type'}">Chord type</button><button data-v="key" aria-pressed="${EAR.mode==='key'}">In the key</button></div></div>
+box.innerHTML=`<div class="earTop"><div class="mini" id="earMode"><button data-v="type" aria-pressed="${EAR.mode==='type'}">Chord type</button><button data-v="key" aria-pressed="${EAR.mode==='key'}">In the key</button><button data-v="play" aria-pressed="${EAR.mode==='play'}">Play it</button></div></div>
 <div class="earLv" id="earLv">${EAR_LV.map((l,i)=>`<button data-v="${i}" aria-pressed="${EAR.lv===i}">${l}</button>`).join('')}</div>
 <div class="earCard"><button id="earPlay" aria-label="Play the chord">▶</button><div id="earQ">${ear.i>=10?'':EAR.mode==='type'?'What kind of chord is this?':'You\'ll hear the key, then a chord. Which one?'}</div><div id="earFb"></div>
 <div class="earAns${opts.length===3||opts.length===6?' n3':''}" id="earAns">${opts.map(o=>`<button data-a="${o.a}">${o.l}${o.h?`<small>${o.h}</small>`:''}</button>`).join('')}</div>
@@ -884,6 +889,39 @@ $('earPlay').textContent='↻';$('earPlay').setAttribute('aria-label','New round
 $('earFb').className=sc>=8?'ok':'';$('earFb').textContent=`${sc}/10 ${sc===10?'Perfect! 🎉':sc>=8?'Great ear!':sc>=5?'Getting there':'Keep practicing'}`+(sc>=8&&EAR.lv<2?' · try '+EAR_LV[EAR.lv+1]:'');
 $('earAns').querySelectorAll('button').forEach(b=>b.disabled=true);$('earAns').style.opacity=.4;
 $('toolBody').querySelectorAll('.earStats span')[1].innerHTML=`Best <b>${EAR.best[bk]}/10</b>`;$('toolBody').querySelector('.earStats span').innerHTML=`Score <b>${sc}/10</b>${ear.best>1?` · best run ${ear.best}`:''}`;$('toolBody').querySelector('.hint').textContent=EAR.days>1?`🔥 ${EAR.days} days in a row. See you tomorrow!`:'Come back tomorrow to start a streak.'}
+
+
+/* ===== Play it: chord switching drill with the mic ===== */
+const PI_SETS=[['C','G','D','E','A','Em','Am','Dm'],['C','G','D','E','A','Em','Am','Dm','F','Bm','E7','A7','D7','G7','B7','C7'],null];
+let pi=null;
+function piRound(){const lv=EAR.lv,q=[];for(let i=0;i<10;i++){let n;do{if(PI_SETS[lv]){const set=PI_SETS[lv];n=set[Math.floor(Math.random()*set.length)]}else{const r=Math.floor(Math.random()*12),qq=['','m','7','m7'][Math.floor(Math.random()*4)];n=NOTES[r]+qq}}while(q.length&&base(q[q.length-1])===base(n));q.push(n)}
+pi={q,i:0,times:[],skips:0,on:false,shownT:0,done:false}}
+function piStop(){if(pi)pi.on=false}
+function buildPlay(){const box=$('toolBody');if(!pi||pi.lv!==EAR.lv){piRound();pi.lv=EAR.lv}const bk='play'+EAR.lv,best=EAR.best[bk];
+box.innerHTML=`<div class="earTop"><div class="mini" id="earMode"><button data-v="type" aria-pressed="false">Chord type</button><button data-v="key" aria-pressed="false">In the key</button><button data-v="play" aria-pressed="true">Play it</button></div></div>
+<div class="earLv" id="earLv">${['Open chords','+ F, Bm, 7ths','Any key'].map((l,i)=>`<button data-v="${i}" aria-pressed="${EAR.lv===i}">${l}</button>`).join('')}</div>
+<div class="earCard" id="piCard"><div id="earQ">${pi.on?'Play this chord':'Play each chord as fast as you can'}</div><div id="piNow" class="nox"></div><div id="piShape"></div><div id="piTime"></div>
+<div class="earDots">${pi.q.map((_,i)=>`<i class="${i<pi.i?(pi.times[i]!=null?'ok':'no'):i===pi.i&&!pi.done?'cur':''}"></i>`).join('')}</div>
+<div class="piBtns"><button class="btn2" id="piSkip"${pi.on?'':' disabled'}>Skip</button><button class="btn2 pri" id="piGo">${pi.done?'New round':pi.on?'Stop':'Start'}</button></div></div>
+<div class="earStats"><span id="piScore">${piScoreTxt()}</span><span>Best avg <b>${best!=null?best.toFixed(1)+'s':'—'}</b></span></div>
+<p class="hint" style="text-align:center" id="piHint">${pi.done?'':'Uses your mic. Switch chords as fast and clean as you can.'}</p>`;
+if(pi.done)piFinishView();else if(pi.on)piShow(false);else{$('piNow').textContent='';$('piShape').innerHTML=''}
+$('earMode').onclick=e=>{const b=e.target.closest('[data-v]');if(!b||b.dataset.v===EAR.mode)return;piStop();EAR.mode=b.dataset.v;earSave();earRound();buildEar()};
+$('earLv').onclick=e=>{const b=e.target.closest('[data-v]');if(!b||+b.dataset.v===EAR.lv)return;piStop();EAR.lv=+b.dataset.v;earSave();piRound();pi.lv=EAR.lv;buildEar()};
+$('piGo').onclick=async()=>{if(pi.done){piRound();pi.lv=EAR.lv;buildPlay();return}if(pi.on){pi.on=false;buildPlay();return}
+const ok=await startMic();if(!ok){$('piHint').textContent='Microphone is blocked. Allow it to play this game.';return}setMode('chords');pi.on=true;buildPlay()};
+$('piSkip').onclick=()=>{if(!pi||!pi.on)return;pi.skips++;pi.times[pi.i]=null;piNext()}}
+function piScoreTxt(){const t=pi.times.filter(x=>x!=null);if(!t.length)return`Score <b>0/${Math.min(pi.i,10)}</b>`;return`Score <b>${t.length}/${pi.i}</b> · avg <b>${(t.reduce((a,b)=>a+b,0)/t.length).toFixed(1)}s</b>`}
+function piShow(fresh){const n=pi.q[pi.i];setBig($('piNow'),n,$('piCard').clientWidth-40);$('piShape').innerHTML=paShapeSVG(n);if(fresh!==false)pi.shownT=performance.now();$('piTime').className='';$('piTime').textContent='';}
+function piNext(){pi.i++;if(pi.i>=pi.q.length){pi.done=true;pi.on=false;const t=pi.times.filter(x=>x!=null),bk='play'+EAR.lv;if(t.length>=7){const avg=t.reduce((a,b)=>a+b,0)/t.length;if(EAR.best[bk]==null||avg<EAR.best[bk])EAR.best[bk]=+avg.toFixed(2)}const d=earDay();if(EAR.last!==d){const y=new Date();y.setDate(y.getDate()-1);EAR.days=EAR.last===(y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate())?EAR.days+1:1;EAR.last=d}earSave()}
+if(tool==='ear'&&EAR.mode==='play'){buildPlay();if(pi.on)piShow(true)}}
+function piOnChord(name){if(!pi||!pi.on||pi.done||tool!=='ear'||EAR.mode!=='play')return;const now=performance.now();if(now-pi.shownT<250)return;const want=pi.q[pi.i];if(base(name)!==base(want))return;
+const sec=(now-pi.shownT)/1000;pi.times[pi.i]=sec;$('piTime').className='ok';$('piTime').textContent=`✓ ${sec.toFixed(1)}s`;const c=$('piCard');c.classList.remove('hit');void c.offsetWidth;c.classList.add('hit');pi.on=false;
+setTimeout(()=>{if(!pi||pi.done)return;pi.on=true;piNext()},650)}
+function piFinishView(){const t=pi.times.filter(x=>x!=null),avg=t.length?t.reduce((a,b)=>a+b,0)/t.length:0,fast=t.length?Math.min(...t):0;
+$('piNow').textContent=t.length>=9?'🎉':t.length>=6?'👍':'💪';$('piShape').innerHTML='';$('earQ').textContent='Round done';
+$('piTime').className=t.length>=7?'ok':'';$('piTime').textContent=t.length?`${t.length}/10 · avg ${avg.toFixed(1)}s · fastest ${fast.toFixed(1)}s`:'No chords caught. Check the mic and try again.';
+$('piHint').textContent=t.length>=7&&avg<2&&EAR.lv<2?'Fast hands! Try the next level.':avg>3?'Tip: practice switching between two chords slowly, then speed up.':'Come back tomorrow to keep your streak.'}
 
 renderSongs();
 
