@@ -102,7 +102,9 @@ body[data-tab=listen] [data-page=listen],body[data-tab=tuner] [data-page=tuner],
 .node.bass circle.base{stroke:var(--acc);stroke-width:2.5}
 .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
 .chord{font:700 clamp(72px,24vw,112px)/.95 "Inter Tight",sans-serif;letter-spacing:-.045em;color:var(--ink)!important;background:none!important;transition:transform .15s}
-.chord.long{font-size:clamp(54px,17vw,84px)}.chord.xlong{font-size:clamp(42px,13vw,64px)}
+.chord.long{font-size:clamp(54px,17vw,84px)}
+.ac{font-size:.56em;vertical-align:.62em;line-height:0;margin:0 .03em 0 .01em;font-weight:600;font-family:system-ui,-apple-system,sans-serif}
+.chord,#paNow,#shName{white-space:nowrap}.chord.xlong{font-size:clamp(42px,13vw,64px)}
 .chord.idle{color:var(--faint)!important;font-size:44px}.chord.pop{transform:scale(1.04)}
 .center .chord:not(.idle){pointer-events:auto;cursor:pointer}
 .ctag{font-size:13px;color:var(--mute);margin-top:8px}
@@ -126,7 +128,7 @@ body[data-tab=listen] [data-page=listen],body[data-tab=tuner] [data-page=tuner],
 <p id="instTip"></p>
 <div class="stage">
 <svg id="ring" viewBox="0 0 360 360" aria-label="Circle of fifths showing detected notes"></svg>
-<div class="center"><div class="chord idle" id="chord" role="button" aria-label="Show how to play this chord">—</div><div class="ctag" id="ctag">Tap Start and play</div></div>
+<div class="center"><div class="chord idle nox" id="chord" role="button" aria-label="Show how to play this chord">—</div><div class="ctag" id="ctag">Tap Start and play</div></div>
 </div>
 <p id="status">Mic is off.</p>
 <canvas id="eq" aria-label="Live frequency bars"></canvas>
@@ -334,7 +336,7 @@ body[data-tab=songs] .dock,body[data-tab=tools] .dock{display:none}
 <div id="paView" class="ov" hidden role="dialog" aria-modal="true" aria-label="Play along"><div class="wrap">
 <div class="ovTop"><span id="paTitle" class="nox"></span><button class="x" id="paClose" aria-label="Close play-along">✕</button></div>
 <div class="paTrack"><div id="paBar"></div></div><div id="paPos"></div>
-<div class="paMid"><div id="paNow" role="button" aria-label="Show how to play this chord"></div><div id="paStat">Play it</div><div id="paNext"></div></div>
+<div class="paMid"><div id="paNow" class="nox" role="button" aria-label="Show how to play this chord"></div><div id="paStat">Play it</div><div id="paNext"></div></div>
 <p id="paMic"></p>
 <div id="paFoot"><button class="btn2" id="paBack">Back</button><button class="btn2" id="paSkip">Skip</button></div>
 <div class="paFin"><button class="btn2 pri" id="paAgain" hidden>Play again</button></div>
@@ -342,7 +344,7 @@ body[data-tab=songs] .dock,body[data-tab=tools] .dock{display:none}
 
 <div id="sheet" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="shName">
 <div class="grab"></div>
-<div class="shTop"><div><div id="shName"></div><div id="shFull"></div></div><button class="x" id="shClose" aria-label="Close">✕</button></div>
+<div class="shTop"><div><div id="shName" class="nox"></div><div id="shFull"></div></div><button class="x" id="shClose" aria-label="Close">✕</button></div>
 <div id="shNotes"></div>
 <div class="gwrap"><div id="shGtr"></div><div class="vnav"><button id="shPrev" aria-label="Previous shape">‹</button><span id="shVoice"></span><button id="shNext" aria-label="Next shape">›</button></div><p id="shBass"></p></div>
 <div class="plbl">Piano</div><div id="shPiano"></div>
@@ -510,9 +512,9 @@ function setStatus(t,err){const s=$('status');s.textContent=t;s.classList.toggle
 function setMeter(n,t){[...$('meter').children].forEach((m,i)=>m.classList.toggle('on',i<n));$('confTxt').textContent=t}
 function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;t.classList.remove('show');void t.offsetWidth;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},4200)}
 function showTuning(){const c=T.cents,el=$('tune');if(Math.abs(c)<6){el.textContent='In tune';el.classList.remove('off')}else{el.textContent=`${Math.abs(Math.round(c))}¢ ${c<0?'flat':'sharp'} · auto-corrected`;el.classList.add('off')}}
-function resetRead(){if(typeof tempoReset==='function')tempoReset();if(typeof setSpell==='function')setSpell(null);tr.reset();resetTune();hist=[];tones=new Set();bassPc=-1;const c=$('chord');c.textContent='—';c.className='chord idle';c.style.backgroundImage='';setKh(220);$('ctag').textContent='Play something';$('key').textContent='—';$('keySub').textContent='Play for 10–20 seconds for a steady read.';$('tune').textContent='Tuning: listening';$('tune').classList.remove('off');setMeter(0,'Listening for a key');renderHist();renderDia();drawRing(tr.sm)}
+function resetRead(){if(typeof tempoReset==='function')tempoReset();if(typeof setSpell==='function')setSpell(null);tr.reset();resetTune();hist=[];tones=new Set();bassPc=-1;const c=$('chord');c.textContent='—';c.className='chord idle nox';delete c.dataset.raw;c.style.fontSize='';c.style.backgroundImage='';setKh(220);$('ctag').textContent='Play something';$('key').textContent='—';$('keySub').textContent='Play for 10–20 seconds for a steady read.';$('tune').textContent='Tuning: listening';$('tune').classList.remove('off');setMeter(0,'Listening for a key');renderHist();renderDia();drawRing(tr.sm)}
 function showChord(t,name){tones=new Set(t.iv.map(i=>(t.root+i)%12));const sl=name.includes('/');bassPc=sl?NOTES.indexOf(name.split('/')[1]):-1;
-const c=$('chord');c.textContent=name;c.className='chord col'+(name.length>4?' long':'')+(name.length>6?' xlong':'');void c.offsetWidth;c.classList.add('pop');setTimeout(()=>c.classList.remove('pop'),150);
+const c=$('chord');c.className='chord col nox'+(name.length>4?' long':'')+(name.length>6?' xlong':'');setBig(c,name,bigW.chord());void c.offsetWidth;c.classList.add('pop');setTimeout(()=>c.classList.remove('pop'),150);
 const tc=t.iv.map(i=>col(t.root+i));c.style.backgroundImage=`linear-gradient(110deg,${tc.join(',')})`;
 $('ctag').textContent=NOTES[t.root]+' '+QNAME[t.q]+(sl?' over '+NOTES[bassPc]:'');hist.unshift(name);hist=hist.slice(0,16);renderHist();renderDia()}
 function showKey(k){setKh(hue(k.r));if(typeof setSpell==='function'&&$('chartView').hidden)setSpell(k);$('key').textContent=keyName(k);const rel=k.mode==='major'?NOTES[(k.r+9)%12]+' minor':NOTES[(k.r+3)%12]+' major';$('keySub').textContent='Relative key: '+rel;renderDia()}
@@ -599,10 +601,10 @@ function slashVoicings(vs,bass,name){const out=[];if(SLASH[name])out.push({frets
 for(const j of [i-1,i-2]){if(j<0)continue;for(let f=0;f<=Math.max(hi,4);f++){if((OPEN_STR[j]+f)%12!==bass)continue;if(f>0&&(Math.max(hi,f)-Math.min(lo||f,f)>3))continue;const nf=fr.slice();nf[j]=f;if(j===i-2)nf[i-1]=null;out.push({frets:nf,label:'With '+NOTES[bass]+' in the bass'});break}if(out.length&&out[out.length-1].frets[j]!==undefined&&out[out.length-1].frets[j]!==null)break}}
 const seen=new Set();return out.filter(v=>{const k=v.frets.join();if(seen.has(k))return false;seen.add(k);return true})}
 function openSheet(name){const p=parseChord(name);if(!p)return;sheetC=p;if(SET.diag==='uke')sheetV=findVoicings(UKE,p.t);else{sheetV=voicings(p.t);if(p.bass>=0)sheetV=[...slashVoicings(sheetV,p.bass,name),...sheetV]}sheetI=0;
-$('shName').textContent=name;$('shName').style.backgroundImage=`linear-gradient(110deg,${p.t.iv.map(i=>col(p.t.root+i)).join(',')})`;
+setBig($('shName'),name,0);$('shName').style.backgroundImage=`linear-gradient(110deg,${p.t.iv.map(i=>col(p.t.root+i)).join(',')})`;
 $('shFull').textContent=NOTES[p.t.root]+' '+QNAME[p.t.q]+(p.bass>=0?' with '+NOTES[p.bass]+' in the bass':'');
 $('shNotes').innerHTML=p.t.iv.map(i=>{const pc=(p.t.root+i)%12;return`<span style="--h:${hue(pc)}">${NOTES[pc]}</span>`}).join('');
-$('shPiano').innerHTML=pianoSVG(p.t,p.bass);drawVoicing();const sh=$('sheet');sh.hidden=false;requestAnimationFrame(()=>sh.classList.add('open'));$('shClose').focus()}
+$('shPiano').innerHTML=pianoSVG(p.t,p.bass);drawVoicing();const sh=$('sheet');sh.hidden=false;requestAnimationFrame(()=>{sh.classList.add('open');fitBig($('shName'),bigW.shName())});$('shClose').focus()}
 function drawVoicing(){const v=sheetV[sheetI];$('shGtr').innerHTML=v?guitarSVG(v,sheetC.t):'<p class="lbl">No shape for this one yet.</p>';
 $('shVoice').textContent=v?`${v.label} · ${sheetI+1} of ${sheetV.length}`:'';$('shPrev').disabled=sheetI<=0;$('shNext').disabled=sheetI>=sheetV.length-1;
 $('shBass').textContent=sheetC.bass>=0?(SET.diag==='uke'?`Slash chord: the bass player covers ${NOTES[sheetC.bass]}.`:`Slash chord: let ${NOTES[sheetC.bass]} ring as the lowest note (or have the bass play it).`):'';}
@@ -729,7 +731,7 @@ let vHist=[],vLast=null;
 function voiceFrame(){const r=pitchYIN(buf,ctx.sampleRate);if(!r||r.clarity<.85)return null;const midi=69+12*Math.log2(r.f/440),m=Math.round(midi),pc=((m%12)+12)%12,c=(midi-m)*100;
 if(vLast!=null&&m!==vLast&&(m-vLast)%12===0&&r.clarity<.985){const ch=new Float64Array(12);ch[pc]=1;return{ch,bass:-1,bw:0}}
 vHist.push(m);if(vHist.length>4)vHist.shift();const stable=vHist.filter(x=>x===m).length>=(vLast!=null&&Math.abs(m-vLast)>12?4:2);if(stable)vLast=m;
-if(stable){const el=$('chord');el.textContent=NOTES[pc]+(Math.floor(m/12)-1);el.className='chord col long';el.style.backgroundImage=`linear-gradient(110deg,${col(pc)},${col(pc+7)})`;tones=new Set([pc]);bassPc=-1;
+if(stable){const el=$('chord');el.className='chord col long nox';setBig(el,NOTES[pc]+(Math.floor(m/12)-1),bigW.chord());el.style.backgroundImage=`linear-gradient(110deg,${col(pc)},${col(pc+7)})`;tones=new Set([pc]);bassPc=-1;
 $('ctag').textContent=Math.abs(c)<12?'on pitch':Math.round(Math.abs(c))+'¢ '+(c<0?'flat':'sharp')}
 const ch=new Float64Array(12);ch[pc]=1;return{ch,bass:-1,bw:0}}
 setInst(inst);
@@ -741,9 +743,9 @@ function paOpen(){const names=openSong.chords.map(c=>shiftName(c.n,chartShift));
 $('paTitle').textContent=openSong.title;$('paView').hidden=false;requestAnimationFrame(()=>$('paView').classList.add('open'));paDraw();
 startMic().then(ok=>{if(ok){setMode('chords');$('paMic').textContent='Listening — play the chord shown'}else $('paMic').textContent='Microphone is blocked. Allow it to use play-along.'})}
 function paDraw(flash){const p=pa;if(!p)return;const v=$('paView');
-if(p.done){v.classList.add('fin');$('paNow').textContent='🎉';$('paNow').style.backgroundImage='';$('paStat').textContent=`Song complete · ${p.hits} of ${p.seq.length} played${p.skips?` · ${p.skips} skipped`:''}`;$('paNext').innerHTML='';$('paBar').style.width='100%';$('paPos').textContent='';$('paFoot').hidden=true;$('paAgain').hidden=false;return}
+if(p.done){v.classList.add('fin');$('paNow').textContent='🎉';delete $('paNow').dataset.raw;$('paNow').style.fontSize='';$('paNow').style.backgroundImage='';$('paStat').textContent=`Song complete · ${p.hits} of ${p.seq.length} played${p.skips?` · ${p.skips} skipped`:''}`;$('paNext').innerHTML='';$('paBar').style.width='100%';$('paPos').textContent='';$('paFoot').hidden=true;$('paAgain').hidden=false;return}
 v.classList.remove('fin');$('paFoot').hidden=false;$('paAgain').hidden=true;
-const cur=p.seq[p.i],pc=parseChord(cur);$('paNow').textContent=cur;$('paNow').style.backgroundImage=pc?`linear-gradient(110deg,${pc.t.iv.map(i=>col(pc.t.root+i)).join(',')})`:'';$('paNow').dataset.chord=cur;
+const cur=p.seq[p.i],pc=parseChord(cur);setBig($('paNow'),cur,bigW.paNow());$('paNow').style.backgroundImage=pc?`linear-gradient(110deg,${pc.t.iv.map(i=>col(pc.t.root+i)).join(',')})`:'';$('paNow').dataset.chord=cur;
 $('paPos').textContent=`Chord ${p.i+1} of ${p.seq.length}`;$('paBar').style.width=(p.i/p.seq.length*100)+'%';
 $('paStat').textContent=flash?'✓ Nice':'Play it';$('paStat').classList.toggle('ok',!!flash);
 $('paNext').innerHTML=p.seq.slice(p.i+1,p.i+4).map((n,k)=>`<button class="chip" data-chord="${n}" style="--h:${hue(rootOf(n))};opacity:${1-k*.25}">${n}<small>${k===0?'next':''}</small></button>`).join('')||'<span class="lbl">Last chord</span>';
@@ -773,8 +775,14 @@ function spellFor(k){if(!k)return'default';const rm=k.mode==='major'?k.r:(k.r+3)
 function respell(t,mode){return t.replace(ARE,(m,p,tok,acc)=>{const L=SOLF2L[tok]||tok,pc=(L2PC[L]+(acc==='♯'?1:-1)+12)%12,nm=mode==='sharp'?SHN[pc]:mode==='flat'?FLN[pc]:NOTES[pc];return p+(SOLF2L[tok]?SOLF[nm[0]]+nm.slice(1):nm)})}
 function solfText(t){return t.replace(NRE,(m,p,n)=>p+SOLF[n])}
 function xlText(t,mode,noSpell){if(!noSpell)t=respell(t,mode);return SET.names==='solfege'?solfText(t):t}
+function escH(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmtBig(raw){return escH(xlText(raw,SPELL)).replace(/[♯♭]/g,m=>`<span class="ac">${m}</span>`)}
+function setBig(el,raw,maxW){el.dataset.raw=raw;el.innerHTML=fmtBig(raw);fitBig(el,maxW)}
+function fitBig(el,maxW){el.style.fontSize='';if(!maxW||!el.offsetParent)return;const w=el.scrollWidth;if(w>maxW){const fs=parseFloat(getComputedStyle(el).fontSize);el.style.fontSize=Math.max(28,Math.floor(fs*maxW/w))+'px'}}
+const bigW={chord:()=>$('ring').clientWidth*.6,paNow:()=>$('paNow').parentElement.clientWidth-16,shName:()=>$('sheet').querySelector('.sh').clientWidth-110};
+function refreshBig(){for(const id of ['chord','paNow','shName']){const el=$(id);if(el&&el.dataset.raw)setBig(el,el.dataset.raw,bigW[id]())}}
 function xlNode(n){if(n.nodeType===3){const pe=n.parentElement;if(!pe||pe.closest('.nox,script,style,textarea,input,option'))return;const v=n.data,w=xlText(v,SPELL,!!pe.closest('.nospell'));if(w!==v)n.data=w}else if(n.nodeType===1&&!n.closest('.nox,script,style')){const it=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let x;const a=[];while(x=it.nextNode())a.push(x);a.forEach(xlNode)}}
-function xlAll(){xlNode(document.body);[...$('tuning').options].forEach(o=>o.textContent=SET.names==='solfege'?solfText(o.textContent):o.textContent)}
+function xlAll(){xlNode(document.body);if(typeof refreshBig==='function')refreshBig();[...$('tuning').options].forEach(o=>o.textContent=SET.names==='solfege'?solfText(o.textContent):o.textContent)}
 function setSpell(k){const m=spellFor(k);if(m!==SPELL){SPELL=m;xlAll()}}
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')xlNode(m.target);else m.addedNodes.forEach(xlNode)}}).observe(document.body,{subtree:true,childList:true,characterData:true});
 function solfOn(){xlAll()}
@@ -823,6 +831,7 @@ $('onbNext').addEventListener('click',()=>{if(onbI<ONB.length-1){onbI++;onbDraw(
 /* ===== installable app (live site only) ===== */
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
+window.addEventListener('resize',()=>refreshBig());
 /* ===== tabs ===== */
 function setTab(t){document.body.dataset.tab=t;document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});setMode(t==='tuner'?'tuner':'chords');window.scrollTo(0,0)}
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
