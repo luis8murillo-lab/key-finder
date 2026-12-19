@@ -2,118 +2,167 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Key and chord finder</title>
-<meta name="claude:search" content="A live key and chord detector for musicians. It listens through the microphone, or analyzes an uploaded recording, and shows the current chord in large type, the likely key, the twelve note levels as bars, and the chords that belong to that key. Similar to a guitar tuner or a key-finder app.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0e11">
+<title>Key Finder</title>
+<meta name="claude:search" content="A live key and chord finder for musicians. A glowing circle of fifths lights up the notes it hears, with the current chord in the center and the song's key below. It also lists the chords that fit the key, recent chords, and can analyze a recording. Similar to a tuner or key-finder app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fafafa,#121212);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#666,#9a9a9a);--line:light-dark(#e2e2e2,#2a2a2a);--panel:light-dark(#fff,#1b1b1b);--acc:#e5241b;--acc2:light-dark(#111,#f2f2f2)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,.big{font-family:Archivo,Inter,sans-serif}
-h2{font-size:20px;margin:0 0 10px}
-.wrap{max-width:900px;margin:0 auto;padding:0 16px}
-button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 20px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
-button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.chip{display:inline-flex;flex-direction:column;align-items:center;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-weight:600}
-.chip small{font-weight:400;color:var(--mute);font-size:13px}
-.chip.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
-.row{display:flex;flex-wrap:wrap;gap:8px}
+:root{color-scheme:dark;--bg:#0d0e11;--card:#17191e;--card2:#1f2229;--line:#2a2e37;--ink:#f4f5f7;--mute:#8b909c;--acc:#ff3b30;--acc-soft:rgba(255,59,48,.16);--key:#e9ebef}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(120px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+h1,h2,.disp{font-family:Archivo,Inter,sans-serif}
+h2{font-size:15px;font-weight:600;color:var(--mute);margin:0 0 12px;font-family:Inter,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:0 18px}
+button{font:600 16px Inter,sans-serif;cursor:pointer;border:0;color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-header{padding:20px 0 6px}
-header h1{font-size:clamp(28px,6vw,40px);line-height:1.05;margin:0}
-header p{margin:6px 0 0;color:var(--mute)}
+.top{display:flex;align-items:center;justify-content:space-between;padding-block:16px 4px}
+.brand{display:flex;align-items:center;gap:10px;font:800 20px Archivo,sans-serif;letter-spacing:-.01em}
+.brand i{width:28px;height:28px;border-radius:9px;background:var(--acc);display:grid;place-items:center}
+.brand svg{width:16px;height:16px}
+.live{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:7px}
+.live b{width:8px;height:8px;border-radius:50%;background:#444a55}
+.live.on b{background:var(--acc);box-shadow:0 0 0 4px var(--acc-soft);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(255,59,48,0)}}
 </style>
-<header class="wrap">
-<h1>Key and chord finder</h1>
-<p>Play or sing near your phone. It names the chord you're on and works out the key as you go.</p>
+<header class="wrap top">
+<div class="brand"><i><svg viewBox="0 0 16 16" fill="#fff"><path d="M6 2v8.3A2.5 2.5 0 1 0 7.5 12.6V5h4V2z"/></svg></i>Key Finder</div>
+<div class="live" id="live"><b></b><span id="liveTxt">Mic off</span></div>
 </header>
 
 <style>
-.stage{background:var(--panel);border-block:1px solid var(--line);margin-top:14px}
-.stage .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;padding-block:22px;align-items:center}
-@media(max-width:640px){.stage .wrap{grid-template-columns:minmax(0,1fr)}}
-.lbl{font-size:14px;color:var(--mute)}
-.big{font-size:clamp(84px,22vw,150px);font-weight:800;line-height:1;letter-spacing:-.02em;color:var(--acc)}
-.keyv{font-family:Archivo,sans-serif;font-weight:800;font-size:clamp(30px,7vw,44px);line-height:1.05}
-#keySub{color:var(--mute);font-size:14px}
-#status{margin:10px 0 14px;color:var(--mute);font-size:15px}
+.stage{position:relative;margin:6px auto 0;width:min(100%,400px);aspect-ratio:1}
+.stage svg{width:100%;height:100%;display:block;overflow:visible}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
+.chord{font:900 clamp(64px,22vw,104px)/.95 Archivo,sans-serif;letter-spacing:-.03em;color:var(--ink);transition:transform .15s}
+.chord.pop{transform:scale(1.06)}
+.chord.idle{color:#3a3f4a}
+.ctag{font-size:13px;color:var(--mute);margin-top:6px}
+.node circle.base{fill:var(--card);stroke:var(--line);stroke-width:1.5;transition:fill .12s,stroke .12s}
+.node circle.glow{fill:var(--acc);transition:r .08s,opacity .08s}
+.node{transition:opacity .2s}.node.out{opacity:.45}
+.node text{font:600 15px Inter,sans-serif;fill:var(--mute);text-anchor:middle;dominant-baseline:central;transition:fill .12s}
+.node.inkey circle.base{stroke:#5b6170}
+.node.inkey text{fill:var(--key)}
+.node.tone circle.base{fill:var(--acc);stroke:var(--acc)}
+.node.tone text{fill:#fff}
+#status{text-align:center;color:var(--mute);font-size:14px;margin:4px 0 0;min-height:21px}
 #status.err{color:var(--acc)}
-.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;height:120px;align-items:end;margin-top:14px}
-.bar{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
-.bar i{display:block;width:100%;background:var(--acc2);border-radius:4px 4px 0 0;height:2%;transition:height .08s}
-.bar.in i{background:var(--acc)}
-.bar span{font-size:13px;color:var(--mute)}
-.sens{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px;color:var(--mute)}
-.sens input{flex:1;accent-color:var(--acc);height:44px}
-</style>
-<section class="stage">
-<div class="wrap">
-<div>
-<div class="lbl">Chord</div>
-<div class="big" id="chord">–</div>
-<div class="lbl" style="margin-top:14px">Key</div>
-<div class="keyv" id="key">Waiting…</div>
-<div id="keySub">Play for 10–20 seconds for a steady read.</div>
-</div>
-<div>
-<div class="row"><button class="pri" id="go">Start listening</button></div>
-<div id="status">Mic is off.</div>
-<div class="bars" id="bars"></div>
-<label class="sens">Sensitivity <input type="range" id="sens" min="1" max="10" value="5"></label>
-</div>
-</div>
-</section>
-
-<style>
-.sec{padding-block:22px 4px}
-.sec p{color:var(--mute);margin:0 0 10px;font-size:15px}
-</style>
-<section class="sec wrap">
-<h2>Chords in this key</h2>
-<p id="diaNote">Shows up once a key is found. The chord you're playing lights up.</p>
-<div class="row" id="dia"></div>
-</section>
-
-<section class="sec wrap">
-<h2>Recent chords</h2>
-<div class="row" id="hist"><span class="lbl">None yet.</span></div>
-</section>
-
-<style>
-.up{margin:22px 0 30px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
-.up input[type=file]{font:15px Inter,sans-serif;max-width:100%;margin:6px 0 10px}
-#tl{margin-top:12px}
-#tl .chip{cursor:default}
-footer{color:var(--mute);font-size:14px;padding-bottom:30px}
 </style>
 <section class="wrap">
-<div class="up">
-<h2>Analyze a recording</h2>
-<p class="lbl" style="margin:0">Record a voice memo of yourself playing, or pick a song file. You'll get the key and a chord timeline, and you can play it back with the live readout.</p>
-<input type="file" id="file" accept="audio/*,video/*">
-<div id="fstat" class="lbl"></div>
-<div class="row"><button id="play" hidden>Play with live readout</button></div>
-<div class="row" id="tl"></div>
+<div class="stage">
+<svg id="ring" viewBox="0 0 360 360" aria-label="Circle of fifths showing detected notes"></svg>
+<div class="center"><div class="chord idle" id="chord">—</div><div class="ctag" id="ctag">Tap Start and play</div></div>
 </div>
-<footer>Works best with clear chords and little background noise. It can mix up a major key with its relative minor, since they share the same notes. Tuned to A = 440 Hz.</footer>
+<p id="status">Mic is off.</p>
 </section>
+
+<style>
+.keycard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;margin-top:16px}
+.klbl{font-size:13px;color:var(--mute)}
+.kval{font:800 30px/1.1 Archivo,sans-serif;letter-spacing:-.01em}
+.conf{grid-row:1/3;grid-column:2;text-align:right}
+.meter{display:flex;gap:4px;justify-content:flex-end;margin-bottom:6px}
+.meter i{width:8px;height:22px;border-radius:3px;background:var(--card2)}
+.meter i.on{background:var(--acc)}
+#keySub{font-size:13px;color:var(--mute)}
+#confTxt{font-size:13px;color:var(--mute)}
+</style>
+<section class="wrap">
+<div class="card keycard">
+<div class="klbl">Key</div>
+<div class="conf"><div class="meter" id="meter"><i></i><i></i><i></i><i></i></div><div id="confTxt">Listening for a key</div></div>
+<div class="kval" id="key">—</div>
+<div id="keySub" style="grid-column:1/3">Play for 10–20 seconds for a steady read.</div>
+</div>
+</section>
+
+<style>
+.sec{margin-top:24px}
+.dia{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;font:800 19px Archivo,sans-serif;transition:background .12s,border-color .12s}
+.chip small{display:block;font:500 12px Inter,sans-serif;color:var(--mute);margin-top:2px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip.on small{color:rgba(255,255,255,.8)}
+.empty{color:var(--mute);font-size:14px;background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:14px;text-align:center}
+.strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip .chip{flex:none;min-width:64px;font-size:17px;padding:10px 14px}
+.strip .chip:not(.on){opacity:.85}
+</style>
+<section class="wrap sec">
+<h2 id="diaNote">Chords in this key</h2>
+<div class="dia" id="dia"><div class="empty" style="grid-column:1/-1">Shows up once a key is found.</div></div>
+</section>
+<section class="wrap sec">
+<h2>Recent chords</h2>
+<div class="strip" id="hist"><div class="empty" style="flex:1">None yet.</div></div>
+</section>
+
+<style>
+.rec h3{font:800 18px Archivo,sans-serif;margin:0 0 4px}
+.rec p{color:var(--mute);font-size:14px;margin:0 0 14px}
+.pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn2{background:var(--card2);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 18px;display:inline-flex;align-items:center;gap:8px}
+#file{position:absolute;width:1px;height:1px;opacity:0}
+#fstat{font-size:14px;color:var(--mute);margin-top:12px}
+#tl{margin-top:12px}
+#tl .chip{font-size:16px}
+.foot{color:#5f6572;font-size:13px;margin-top:22px;text-align:center}
+</style>
+<section class="wrap sec">
+<div class="card rec">
+<h3>Analyze a recording</h3>
+<p>Pick a voice memo or song. You'll get the key, a chord timeline, and playback with the live readout.</p>
+<div class="pick">
+<label class="btn2" for="file">Choose audio file</label>
+<input type="file" id="file" accept="audio/*,video/*">
+<button class="btn2" id="play" hidden>▶ Play with readout</button>
+</div>
+<div id="fstat"></div>
+<div class="strip" id="tl"></div>
+</div>
+<p class="foot">Best with clear chords and a quiet room. Major keys and their relative minors share notes, so they can swap. Tuned to A = 440 Hz.</p>
+</section>
+
+<style>
+.dock{position:fixed;left:0;right:0;bottom:0;padding:12px 18px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 65%,rgba(13,14,17,0));z-index:5}
+.dock .in{max-width:560px;margin:0 auto;display:flex;gap:12px;align-items:center}
+#go{flex:1;min-height:58px;border-radius:999px;background:var(--acc);color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 8px 24px rgba(255,59,48,.3)}
+#go.stop{background:var(--card2);color:var(--ink);box-shadow:none;border:1px solid var(--line)}
+#go svg{width:20px;height:20px}
+.sens{position:relative;width:58px;height:58px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
+.sens svg{width:22px;height:22px}
+#sensPanel{position:absolute;bottom:72px;right:0;width:min(300px,calc(100vw - 36px));background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:14px;color:var(--mute)}
+#sensPanel input{width:100%;accent-color:var(--acc);height:40px}
+#sensPanel .lab{display:flex;justify-content:space-between;font-size:12px}
+</style>
+<div class="dock">
+<div class="in">
+<button id="go"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg><span id="goTxt">Start listening</span></button>
+<button class="sens" id="sensBtn" aria-label="Sensitivity" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+<div id="sensPanel" hidden>Sensitivity<input type="range" id="sens" min="1" max="10" value="5"><div class="lab"><span>Noisy room</span><span>Quiet playing</span></div></div>
+</div>
+</div>
 
 <script>
 {
 const NOTES=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const FIFTHS=[0,7,2,9,4,11,6,1,8,3,10,5];
 const N=8192;
 const QUAL=[['',[0,4,7],1],['m',[0,3,7],1],['7',[0,4,7,10],.95],['maj7',[0,4,7,11],.94],['m7',[0,3,7,10],.95],['dim',[0,3,6],.88],['sus4',[0,5,7],.9],['sus2',[0,2,7],.88]];
+const QNAME={'':'major','m':'minor','7':'dominant 7th','maj7':'major 7th','m7':'minor 7th','dim':'diminished','sus4':'suspended 4th','sus2':'suspended 2nd'};
 const TPL=[];
-for(let r=0;r<12;r++)for(const [q,iv,w] of QUAL){const v=new Float64Array(12);iv.forEach(i=>v[(r+i)%12]=1);const n=Math.sqrt(iv.length);for(let i=0;i<12;i++)v[i]/=n;TPL.push({name:NOTES[r]+q,root:r,q,v,w})}
+for(let r=0;r<12;r++)for(const [q,iv,w] of QUAL){const v=new Float64Array(12);iv.forEach(i=>v[(r+i)%12]=1);const n=Math.sqrt(iv.length);for(let i=0;i<12;i++)v[i]/=n;TPL.push({name:NOTES[r]+q,root:r,q,iv,v,w})}
 const MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],MIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
 const DIA={major:[[0,'','I'],[2,'m','ii'],[4,'m','iii'],[5,'','IV'],[7,'','V'],[9,'m','vi'],[11,'dim','vii°']],minor:[[0,'m','i'],[2,'dim','ii°'],[3,'','III'],[5,'m','iv'],[7,'m','v'],[8,'','VI'],[10,'','VII']]};
 const hann=new Float64Array(N);for(let i=0;i<N;i++)hann[i]=.5-.5*Math.cos(2*Math.PI*i/(N-1));
@@ -121,7 +170,6 @@ const $=id=>document.getElementById(id);
 
 function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
 for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a),h=len>>1;for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<h;k++){const p=i+k,q=p+h,tr=re[q]*cr-im[q]*ci,ti=re[q]*ci+im[q]*cr;re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti;const nr=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=nr}}}}
-
 const pcCache={};
 function pcMap(sr){if(pcCache[sr])return pcCache[sr];const m=new Int8Array(N/2).fill(-1);for(let k=1;k<N/2;k++){const f=k*sr/N;if(f<60||f>2100)continue;const p=Math.round(12*Math.log2(f/440)+69);m[k]=((p%12)+12)%12}return pcCache[sr]=m}
 const re=new Float64Array(N),im=new Float64Array(N),mag=new Float64Array(N/2);
@@ -129,44 +177,54 @@ function chroma(s,off,sr){for(let i=0;i<N;i++){re[i]=(s[off+i]||0)*hann[i];im[i]
 const pm=pcMap(sr),ch=new Float64Array(12);for(let k=2;k<N/2-1;k++){if(pm[k]<0)continue;const m=mag[k];if(m>mag[k-1]&&m>=mag[k+1])ch[pm[k]]+=Math.sqrt(m)}
 let mx=0;for(const v of ch)mx=Math.max(mx,v);if(mx>0)for(let i=0;i<12;i++)ch[i]/=mx;return ch}
 function rms(s,off){let t=0;for(let i=0;i<N;i++){const v=s[off+i]||0;t+=v*v}return Math.sqrt(t/N)}
-
 function chordOf(ch){let n=0;for(const v of ch)n+=v*v;n=Math.sqrt(n)||1;let best=null,bs=-1;for(const t of TPL){let d=0;for(let i=0;i<12;i++)d+=ch[i]*t.v[i];const s=d/n*t.w;if(s>bs){bs=s;best=t}}return{t:best,s:bs}}
 function corr(a,b){const n=12;let ma=0,mb=0;for(let i=0;i<n;i++){ma+=a[i];mb+=b[i]}ma/=n;mb/=n;let x=0,y=0,z=0;for(let i=0;i<n;i++){const da=a[i]-ma,db=b[i]-mb;x+=da*db;y+=da*da;z+=db*db}return x/Math.sqrt(y*z||1)}
 function keyOf(acc){const all=[];for(let r=0;r<12;r++)for(const [mode,P] of [['major',MAJ],['minor',MIN]]){const rot=new Array(12);for(let i=0;i<12;i++)rot[i]=P[(i-r+12)%12];all.push({r,mode,s:corr(acc,rot)})}all.sort((a,b)=>b.s-a.s);return{...all[0],margin:all[0].s-all[1].s}}
-
-const bars=$('bars');bars.innerHTML=NOTES.map(n=>`<div class="bar"><i></i><span>${n}</span></div>`).join('');
-const barEls=[...bars.children];
-function drawBars(ch,key){barEls.forEach((b,i)=>{b.firstChild.style.height=Math.max(2,ch[i]*100)+'%';b.classList.toggle('in',!!key&&inKey(key,i))})}
 function inKey(k,pc){const sc=k.mode==='major'?[0,2,4,5,7,9,11]:[0,2,3,5,7,8,10];return sc.includes((pc-k.r+12)%12)}
+
+/* ring */
+const ring=$('ring'),C=180,R=140,NR=25;
+ring.innerHTML=`<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="#1f2229" stroke-width="2"/><path id="arc" fill="rgba(255,59,48,.13)" stroke="rgba(255,59,48,.45)" stroke-width="1.5" opacity="0"/>`+FIFTHS.map((pc,i)=>{const a=(i/12)*2*Math.PI-Math.PI/2,x=C+R*Math.cos(a),y=C+R*Math.sin(a);return`<g class="node" data-pc="${pc}"><circle class="glow" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="0" opacity="0"/><circle class="base" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${NR}"/><text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${NOTES[pc]}</text></g>`}).join('');
+const nodes=[...ring.querySelectorAll('.node')],byPc={};nodes.forEach(n=>byPc[+n.dataset.pc]=n);
+function arcPath(k){const tonicMaj=k.mode==='major'?k.r:(k.r+3)%12;const iT=FIFTHS.indexOf(tonicMaj);const a0=((iT-1)/12)*2*Math.PI-Math.PI/2-.26,a1=((iT+5)/12)*2*Math.PI-Math.PI/2+.26;const ro=R+NR+7,ri=R-NR-7;const pt=(r,a)=>(C+r*Math.cos(a)).toFixed(1)+' '+(C+r*Math.sin(a)).toFixed(1);return`M${pt(ro,a0)} A${ro} ${ro} 0 1 1 ${pt(ro,a1)} L${pt(ri,a1)} A${ri} ${ri} 0 1 0 ${pt(ri,a0)} Z`}
+let tones=new Set();
+function drawRing(ch){for(let pc=0;pc<12;pc++){const n=byPc[pc],g=n.firstChild,l=ch[pc];g.setAttribute('r',(NR+l*14).toFixed(1));g.setAttribute('opacity',(l*l*.45).toFixed(2));const ik=!!curKey&&inKey(curKey,pc);n.classList.toggle('inkey',ik);n.classList.toggle('out',!!curKey&&!ik&&!tones.has(pc));n.classList.toggle('tone',tones.has(pc))}
+const arc=$('arc');if(curKey){arc.setAttribute('d',arcPath(curKey));arc.setAttribute('opacity','1')}else arc.setAttribute('opacity','0')}
 
 let ctx,an,buf,running=false,stream=null,last=0,sm=new Float64Array(12),acc=new Float64Array(12),accN=0,cand={name:null,n:0},shown=null,hist=[],curKey=null,player=null,segs=[],playStart=0;
 function ensureCtx(){if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();an=ctx.createAnalyser();an.fftSize=N;buf=new Float32Array(N)}return ctx}
-function resetRead(){sm.fill(0);acc.fill(0);accN=0;cand={name:null,n:0};shown=null;hist=[];curKey=null;$('chord').textContent='–';$('key').textContent='Waiting…';$('keySub').textContent='Play for 10–20 seconds for a steady read.';renderHist();renderDia()}
+function setLive(on,txt){$('live').classList.toggle('on',on);$('liveTxt').textContent=txt}
+function resetRead(){sm.fill(0);acc.fill(0);accN=0;cand={name:null,n:0};shown=null;hist=[];curKey=null;tones=new Set();const c=$('chord');c.textContent='—';c.classList.add('idle');$('ctag').textContent='Play something';$('key').textContent='—';$('keySub').textContent='Play for 10–20 seconds for a steady read.';setMeter(0,'Listening for a key');renderHist();renderDia();drawRing(sm)}
 function setStatus(t,err){const s=$('status');s.textContent=t;s.classList.toggle('err',!!err)}
+function setMeter(n,t){[...$('meter').children].forEach((m,i)=>m.classList.toggle('on',i<n));$('confTxt').textContent=t}
+function showChord(t){shown=t.name;tones=new Set(t.iv.map(i=>(t.root+i)%12));const c=$('chord');c.textContent=shown;c.classList.remove('idle','pop');void c.offsetWidth;c.classList.add('pop');setTimeout(()=>c.classList.remove('pop'),150);$('ctag').textContent=NOTES[t.root]+' '+QNAME[t.q];hist.unshift(shown);hist=hist.slice(0,16);renderHist();renderDia()}
 
 function process(){an.getFloatTimeDomainData(buf);const sr=ctx.sampleRate,level=rms(buf,0),thr=.06*Math.pow(.62,+$('sens').value);
-if(level<thr){for(let i=0;i<12;i++)sm[i]*=.85;drawBars(sm,curKey);if(!player)setStatus('Listening… play something.');return}
+if(level<thr){for(let i=0;i<12;i++)sm[i]*=.85;drawRing(sm);if(!player)setStatus('Listening… play something.');return}
 if(!player)setStatus('Hearing you.');
 const ch=chroma(buf,0,sr);for(let i=0;i<12;i++){sm[i]=sm[i]*.55+ch[i]*.45;acc[i]=acc[i]*.993+sm[i]}accN++;
 const c=chordOf(sm);
-if(c.s>.62){if(c.t.name===cand.name)cand.n++;else cand={name:c.t.name,n:1,t:c.t};if(cand.n>=3&&cand.name!==shown){shown=cand.name;$('chord').textContent=shown;hist.unshift(shown);hist=hist.slice(0,12);renderHist();renderDia()}}
-if(accN>25){const k=keyOf(acc);curKey=k;const conf=k.margin>.08?'Confident':k.margin>.03?'Likely':'Still unsure';$('key').textContent=NOTES[k.r]+' '+k.mode;const rel=k.mode==='major'?NOTES[(k.r+9)%12]+' minor':NOTES[(k.r+3)%12]+' major';$('keySub').textContent=conf+' · relative key: '+rel;renderDia()}
-drawBars(sm,curKey)}
-
+if(c.s>.62){if(c.t.name===cand.name)cand.n++;else cand={name:c.t.name,n:1,t:c.t};if(cand.n>=3&&cand.name!==shown)showChord(cand.t)}
+if(accN>25){const k=keyOf(acc);const changed=!curKey||curKey.r!==k.r||curKey.mode!==k.mode;curKey=k;$('key').textContent=NOTES[k.r]+' '+k.mode;const rel=k.mode==='major'?NOTES[(k.r+9)%12]+' minor':NOTES[(k.r+3)%12]+' major';$('keySub').textContent='Relative key: '+rel;
+const lv=k.margin>.12?4:k.margin>.08?3:k.margin>.03?2:1;setMeter(lv,['','Still unsure','Likely','Confident','Very confident'][lv]);if(changed)renderDia()}
+drawRing(sm)}
 function loop(){if(!running)return;requestAnimationFrame(loop);const t=performance.now();if(t-last<55)return;last=t;process();if(player)markTl(ctx.currentTime-playStart)}
 
-function renderHist(){$('hist').innerHTML=hist.length?hist.map((h,i)=>`<span class="chip${i===0?' on':''}">${h}</span>`).join(''):'<span class="lbl">None yet.</span>'}
+function renderHist(){$('hist').innerHTML=hist.length?hist.map((h,i)=>`<span class="chip${i===0?' on':''}">${h}</span>`).join(''):'<div class="empty" style="flex:1">None yet.</div>'}
 function base(name){const t=TPL.find(x=>x.name===name);if(!t)return null;const minor=['m','m7'].includes(t.q),dim=t.q==='dim';return t.root+(dim?'dim':minor?'m':'')}
-function renderDia(){const d=$('dia');if(!curKey){d.innerHTML='';return}const b=shown?base(shown):null;
-d.innerHTML=DIA[curKey.mode].map(([iv,q,rn])=>{const r=(curKey.r+iv)%12;const on=b===r+q;return`<span class="chip${on?' on':''}">${NOTES[r]+q}<small>${rn}</small></span>`}).join('');
-$('diaNote').textContent='Chords that naturally fit '+NOTES[curKey.r]+' '+curKey.mode+'. The one you\'re playing lights up.'}
+function renderDia(){const d=$('dia');if(!curKey){d.innerHTML='<div class="empty" style="grid-column:1/-1">Shows up once a key is found.</div>';$('diaNote').textContent='Chords in this key';return}const b=shown?base(shown):null;
+d.innerHTML=DIA[curKey.mode].map(([iv,q,rn])=>{const r=(curKey.r+iv)%12;return`<span class="chip${b===r+q?' on':''}">${NOTES[r]+q}<small>${rn}</small></span>`}).join('');
+$('diaNote').textContent='Chords in '+NOTES[curKey.r]+' '+curKey.mode}
 
+function stopMic(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}running=false;$('go').classList.remove('stop');$('goTxt').textContent='Start listening';setLive(false,'Mic off')}
 $('go').addEventListener('click',async()=>{
-if(running&&stream){stream.getTracks().forEach(t=>t.stop());stream=null;running=false;$('go').textContent='Start listening';setStatus('Mic is off.');return}
+if(stream){stopMic();setStatus('Mic is off.');return}
 try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('none');
 stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
-catch(e){setStatus('The mic is blocked here. Inside the Claude app, use "Analyze a recording" below. Opening this page from its own web address gives you live mic mode.',true);return}
-stopPlayer();ensureCtx();await ctx.resume();const src=ctx.createMediaStreamSource(stream);src.connect(an);resetRead();running=true;$('go').textContent='Stop';setStatus('Listening… play something.');loop()});
+catch(e){setStatus('Microphone access is blocked. Allow it in your settings, or analyze a recording below.',true);return}
+stopPlayer();ensureCtx();await ctx.resume();ctx.createMediaStreamSource(stream).connect(an);resetRead();running=true;$('go').classList.add('stop');$('goTxt').textContent='Stop';setLive(true,'Live');setStatus('Listening… play something.');loop()});
+$('sensBtn').addEventListener('click',()=>{const p=$('sensPanel');p.hidden=!p.hidden;$('sensBtn').setAttribute('aria-expanded',String(!p.hidden))});
+document.addEventListener('click',e=>{const p=$('sensPanel');if(!p.hidden&&!e.target.closest('#sensPanel,#sensBtn')){p.hidden=true;$('sensBtn').setAttribute('aria-expanded','false')}});
 
 let decoded=null;
 function fmt(t){const m=Math.floor(t/60),s=Math.floor(t%60);return m+':'+String(s).padStart(2,'0')}
@@ -181,18 +239,18 @@ if((fI+1)%blockLen===0||fI===frames-1){const t=bi*blockLen*hop/sr;if(bn>=Math.ce
 if(fI%150===0){$('fstat').textContent='Analyzing… '+Math.round(fI/frames*100)+'%';await new Promise(r=>setTimeout(r))}}
 segs=segs.filter(s=>s.end-s.start>=.9||segs.length<6);
 const k=keyOf(sum);const conf=k.margin>.08?'confident':k.margin>.03?'likely':'unsure';
-$('fstat').textContent='Key: '+NOTES[k.r]+' '+k.mode+' ('+conf+'). Chord timeline below'+(decoded.length>len?' (first 10 minutes).':'.');
-$('tl').innerHTML=segs.length?segs.map((s,i)=>`<span class="chip" data-i="${i}">${s.name}<small>${fmt(s.start)}</small></span>`).join(''):'<span class="lbl">No clear chords found.</span>';
-$('play').hidden=false;$('play').textContent='Play with live readout'});
+$('fstat').textContent='Key: '+NOTES[k.r]+' '+k.mode+' ('+conf+')'+(decoded.length>len?' · first 10 minutes':'');
+$('tl').innerHTML=segs.length?segs.map((s,i)=>`<span class="chip" data-i="${i}">${s.name}<small>${fmt(s.start)}</small></span>`).join(''):'<div class="empty" style="flex:1">No clear chords found.</div>';
+$('play').hidden=false;$('play').textContent='▶ Play with readout'});
 
-function markTl(t){[...$('tl').children].forEach(c=>{const s=segs[+c.dataset.i];c.classList.toggle('on',!!s&&t>=s.start&&t<s.end)})}
-function stopPlayer(){if(player){try{player.stop()}catch(e){}player.disconnect();player=null;running=false;$('play').textContent='Play with live readout'}}
+function markTl(t){[...$('tl').children].forEach(c=>{const s=segs[+c.dataset.i];const on=!!s&&t>=s.start&&t<s.end;if(on&&!c.classList.contains('on'))c.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});c.classList.toggle('on',on)})}
+function stopPlayer(){if(player){try{player.stop()}catch(e){}player.disconnect();player=null;running=false;$('play').textContent='▶ Play with readout';setLive(false,'Mic off')}}
 $('play').addEventListener('click',async()=>{if(player){stopPlayer();setStatus('Stopped.');return}if(!decoded)return;
-if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;$('go').textContent='Start listening'}
-ensureCtx();await ctx.resume();resetRead();player=ctx.createBufferSource();player.buffer=decoded;player.connect(an);player.connect(ctx.destination);player.onended=()=>{if(player){player=null;running=false;$('play').textContent='Play with live readout';setStatus('Playback finished.')}};
-playStart=ctx.currentTime;player.start();running=true;$('play').textContent='Stop playback';setStatus('Playing your file.');loop()});
+stopMic();ensureCtx();await ctx.resume();resetRead();player=ctx.createBufferSource();player.buffer=decoded;player.connect(an);player.connect(ctx.destination);player.onended=()=>{if(player){player=null;running=false;$('play').textContent='▶ Play with readout';setLive(false,'Mic off');setStatus('Playback finished.')}};
+playStart=ctx.currentTime;player.start();running=true;$('play').textContent='■ Stop playback';setLive(true,'Playing file');setStatus('Playing your file.');loop()});
+
+drawRing(sm);
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
