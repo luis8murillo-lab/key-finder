@@ -62,7 +62,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 #tune{font-size:13px;color:var(--mute);margin-top:6px}#tune.off{color:hsl(45 95% 65%)}
 .chord.long{font-size:clamp(52px,16vw,80px)}.chord.xlong{font-size:clamp(42px,12vw,64px)}
 .node.bass circle.base{stroke:#fff;stroke-width:3}
-#toast{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:9;background:hsl(var(--kh) 80% 50%);color:#fff;font-weight:600;font-size:15px;padding:12px 18px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.4);white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
+#toast{z-index:40!important;position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:9;background:hsl(var(--kh) 80% 50%);color:#fff;font-weight:600;font-size:15px;padding:12px 18px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.4);white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
 #toast.show{animation:drop .35s ease-out}@keyframes drop{from{opacity:0;transform:translate(-50%,-14px)}}
 #status{text-align:center;color:var(--mute);font-size:14px;margin:4px 0 0;min-height:21px}
 #status.err{color:var(--acc)}
@@ -116,7 +116,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 <div class="dia" id="dia"><div class="empty" style="grid-column:1/-1">Shows up once a key is found.</div></div>
 </section>
 <section class="wrap sec">
-<h2>Recent chords <span class="tap">· tap any chord for the shape</span></h2>
+<div class="hrow"><h2>Recent chords <span class="tap">· tap for the shape</span></h2><button class="btn2 sm" id="saveSong">Save song</button></div>
 <div class="strip" id="hist"><div class="empty" style="flex:1">None yet.</div></div>
 </section>
 
@@ -137,6 +137,19 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .lbl2{font-size:13px;color:var(--mute);margin:12px 0 6px}
 #toolBody .btn2{margin-top:10px}
 </style>
+<style>
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.hrow h2{margin:0}
+.btn2.sm{min-height:40px;padding:0 14px;font-size:14px;background:hsl(var(--kh) 70% 45% / .3);border-color:hsl(var(--kh) 70% 55% / .5)}
+.songs{display:flex;flex-direction:column;gap:10px}
+.song{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px;background:linear-gradient(135deg,hsl(var(--h) 70% 40% / .2),var(--card) 55%);border:1px solid hsl(var(--h) 55% 38% / .7);border-radius:16px;padding:14px 16px;font-family:inherit}
+.song .sn{font:800 18px Archivo,sans-serif;color:var(--ink)}.song .sm{font-size:13px;color:var(--mute)}
+.song .sp{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.song .sp i{font-style:normal;font-weight:700;font-size:13px;padding:3px 9px;border-radius:999px;background:hsl(var(--h) 80% 50% / .2);color:hsl(var(--h) 90% 75%)}
+</style>
+<section class="wrap sec">
+<h2>My songs</h2>
+<div class="songs" id="songs"></div>
+</section>
+
 <section class="wrap sec">
 <h2>Tools</h2>
 <div class="seg" role="group" aria-label="Tool"><button data-tool="capo" aria-pressed="true">Capo helper</button><button data-tool="transpose" aria-pressed="false">Transpose</button></div>
@@ -162,6 +175,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 <label class="btn2" for="file">Choose audio file</label>
 <input type="file" id="file" accept="audio/*,video/*">
 <button class="btn2" id="play" hidden>▶ Play with readout</button>
+<button class="btn2" id="saveFile" hidden>Save as song</button>
 </div>
 <div id="fstat"></div>
 <div class="strip" id="tl"></div>
@@ -170,7 +184,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 </section>
 
 <style>
-#sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,0);transition:background .2s;display:flex;align-items:flex-end;justify-content:center}
+#sheet{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,0);transition:background .2s;display:flex;align-items:flex-end;justify-content:center}
 #sheet.open{background:rgba(0,0,0,.55)}
 .sh{width:min(100%,560px);max-height:92vh;overflow:auto;background:#15171c;border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .22s ease-out}
 #sheet.open .sh{transform:none}
@@ -191,6 +205,36 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .plbl{font-size:13px;color:var(--mute);margin:16px 0 6px}
 .pno{width:100%;height:auto;display:block}.pno .pk{fill:#0d0e11;font:700 11px Inter,sans-serif}
 </style>
+<style>
+#chartView{position:fixed;inset:0;z-index:18;background:var(--bg);background-image:radial-gradient(120% 50% at 50% 0%,hsl(var(--kh) 85% 45% / .25),transparent 60%);overflow:auto;transform:translateY(100%);transition:transform .22s ease-out;padding:calc(12px + env(safe-area-inset-top)) 0 calc(30px + env(safe-area-inset-bottom))}
+#chartView.open{transform:none}
+.cvTop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-block:6px}
+#cvClose{width:44px;height:44px;border-radius:50%;background:var(--card2);font-size:20px;flex:none}
+#cvTitle{width:100%;background:transparent;border:0;border-bottom:2px solid var(--line);color:var(--ink);font:800 26px Archivo,sans-serif;padding:6px 0;border-radius:0}
+#cvTitle:focus{outline:none;border-color:hsl(var(--kh) 85% 60%)}
+#cvMeta{color:hsl(var(--kh) 85% 75%);font-size:15px;margin:10px 0 4px}
+.cvTp{display:flex;align-items:center;gap:10px;margin:12px 0 16px}.cvTp span{min-width:110px;text-align:center;color:var(--mute);font-size:14px}
+.bar{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px;padding:10px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.cell{min-width:0;min-height:54px;border-radius:12px;font:800 20px Archivo,sans-serif;color:hsl(var(--h) 90% 76%);background:hsl(var(--h) 75% 45% / .18);border:1px solid hsl(var(--h) 60% 45% / .6)}
+.rep{position:absolute;top:-11px;right:12px;font:800 13px Inter,sans-serif;color:#fff;background:hsl(var(--kh) 80% 48%);padding:3px 10px;border-radius:999px}
+.bar.has-rep{margin-top:18px}
+.cvAct{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.cvAct .btn2{flex:1 1 140px;justify-content:center}
+#cvSave{background:hsl(var(--kh) 80% 50%);border-color:transparent;color:#fff}
+#cvDel{color:#ff6b62}
+#cvCopyBox{width:100%;height:160px;margin-top:12px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:14px/1.4 ui-monospace,monospace}
+</style>
+<div id="chartView" hidden role="dialog" aria-modal="true" aria-label="Chord chart"><div class="wrap">
+<div class="cvTop"><span class="lbl">Chord chart</span><button id="cvClose" aria-label="Close chart">✕</button></div>
+<input id="cvTitle" aria-label="Song title" maxlength="80">
+<div id="cvMeta"></div>
+<div class="cvTp"><button class="btn2 sq" id="cvDown" aria-label="Transpose down">−</button><span id="cvShift">Original key</span><button class="btn2 sq" id="cvUp" aria-label="Transpose up">+</button></div>
+<div id="cvBody"></div>
+<p class="hint">Tap a chord for the shape. Repeats are grouped (×4 = play that line 4 times).</p>
+<div class="cvAct"><button class="btn2" id="cvSave" hidden>Save to my songs</button><button class="btn2" id="cvCopy">Copy chart text</button><button class="btn2" id="cvLink">Share link</button><button class="btn2" id="cvDel">Delete song</button></div>
+<textarea id="cvCopyBox" hidden readonly aria-label="Chart text"></textarea>
+</div></div>
+
 <div id="sheet" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="shName">
 <div class="grab"></div>
 <div class="shTop"><div><div id="shName"></div><div id="shFull"></div></div><button id="shClose" aria-label="Close">✕</button></div>
@@ -347,8 +391,8 @@ function process(dt){an.getFloatTimeDomainData(buf);const sr=ctx.sampleRate,leve
 if(level<thr){tr.quiet();drawRing(tr.sm);if(!player)setStatus('Listening… play something.');return}
 if(!player)setStatus('Hearing you.');
 decayTune(.985);const a=analyze(buf,0,sr,true);const ev=tr.step(a,level,dt);
-if(ev.chord)showChord(ev.chord.t,ev.chord.name);
-if(ev.key){showKey(ev.key.k);showConf(ev.key.k.margin,true);if(ev.key.changedFrom)toast('Key change: '+keyName(ev.key.changedFrom)+' → '+keyName(ev.key.k))}
+if(ev.chord){showChord(ev.chord.t,ev.chord.name);logChord(ev.chord.name,tr.t)}sessEnd=tr.t;
+if(ev.key){{const nk={r:ev.key.k.r,mode:ev.key.k.mode},cf=ev.key.changedFrom;if(!sessKeys.length)sessKeys.push(nk);else if(cf){sessKeys[sessKeys.length-1]={r:cf.r,mode:cf.mode};sessKeys.push(nk)}else sessKeys[sessKeys.length-1]=nk}showKey(ev.key.k);showConf(ev.key.k.margin,true);if(ev.key.changedFrom)toast('Key change: '+keyName(ev.key.changedFrom)+' → '+keyName(ev.key.k))}
 else if(ev.keyConf!=null)showConf(ev.keyConf);
 if(tr.accN%6===0)showTuning();
 drawRing(tr.sm)}
@@ -366,11 +410,11 @@ if(stream){stopMic();setStatus('Mic is off.');return}
 try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('none');
 stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
 catch(e){setStatus('Microphone access is blocked. Allow it in your settings, or analyze a recording below.',true);return}
-stopPlayer();ensureCtx();await ctx.resume();ctx.createMediaStreamSource(stream).connect(an);resetRead();running=true;last=0;$('go').classList.add('stop');$('goTxt').textContent='Stop';setLive(true,'Live');setStatus('Listening… play something.');loop()});
+stopPlayer();ensureCtx();await ctx.resume();ctx.createMediaStreamSource(stream).connect(an);resetRead();sessLog=[];sessEnd=0;sessKeys=[];running=true;last=0;$('go').classList.add('stop');$('goTxt').textContent='Stop';setLive(true,'Live');setStatus('Listening… play something.');loop()});
 $('sensBtn').addEventListener('click',()=>{const p=$('sensPanel');p.hidden=!p.hidden;$('sensBtn').setAttribute('aria-expanded',String(!p.hidden))});
 document.addEventListener('click',e=>{const p=$('sensPanel');if(!p.hidden&&!e.target.closest('#sensPanel,#sensBtn')){p.hidden=true;$('sensBtn').setAttribute('aria-expanded','false')}});
 
-let decoded=null;
+let decoded=null,fileKey=null,fileName='Recording';
 function fmt(t){const m=Math.floor(t/60),s=Math.floor(t%60);return m+':'+String(s).padStart(2,'0')}
 $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;stopPlayer();$('tl').innerHTML='';$('play').hidden=true;$('fstat').textContent='Reading '+f.name+'…';
 try{ensureCtx();decoded=await new Promise((ok,no)=>{f.arrayBuffer().then(ab=>{const p=ctx.decodeAudioData(ab,ok,no);if(p&&p.then)p.then(ok,no)},no)})}catch(err){$('fstat').textContent='Couldn\'t read that file. Try an MP3, M4A or WAV.';return}
@@ -385,17 +429,17 @@ if(ev.chord){const L=segs[segs.length-1];if(L)L.end=t;segs.push({name:ev.chord.n
 if(ev.key&&ev.key.changedFrom)keyLog.push(fmt(t)+' → '+keyName(ev.key.k))}else ft.quiet();
 if(fI%150===0){$('fstat').textContent='Analyzing… '+Math.round(fI/frames*100)+'%';await new Promise(r=>setTimeout(r))}}
 segs=segs.filter(s=>s.end-s.start>=.4);
-const k=ft.key;if(k)setKh(hue(k.r));
+const k=ft.key;fileKey=k;fileName=f.name;if(k)setKh(hue(k.r));
 const tn=Math.abs(T.cents)<6?'in tune':`${Math.abs(Math.round(T.cents))}¢ ${T.cents<0?'flat':'sharp'}`;
 $('fstat').textContent=(k?'Key: '+keyName(k):'No clear key')+' · tuning '+tn+(keyLog.length?' · key changes at '+keyLog.join(', '):'')+(decoded.length>len?' · first 10 minutes':'');
 $('tl').innerHTML=segs.length?segs.map((s,i)=>`<button class="chip" data-i="${i}" data-chord="${s.name}" style="--h:${hue(rootOf(s.name))}">${s.name}<small>${fmt(s.start)}</small></button>`).join(''):'<div class="empty" style="flex:1">No clear chords found.</div>';
-$('play').hidden=false;$('play').textContent='▶ Play with readout'});
+$('play').hidden=false;$('play').textContent='▶ Play with readout';$('saveFile').hidden=!segs.length});
 
 function markTl(t){[...$('tl').children].forEach(c=>{const s=segs[+c.dataset.i];const on=!!s&&t>=s.start&&t<s.end;if(on&&!c.classList.contains('on'))c.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});c.classList.toggle('on',on)})}
 function stopPlayer(){if(player){try{player.stop()}catch(e){}player.disconnect();player=null;running=false;$('play').textContent='▶ Play with readout';setLive(false,'Mic off')}}
 $('play').addEventListener('click',async()=>{if(player){stopPlayer();setStatus('Stopped.');return}if(!decoded)return;
 stopMic();ensureCtx();await ctx.resume();resetRead();player=ctx.createBufferSource();player.buffer=decoded;player.connect(an);player.connect(ctx.destination);player.onended=()=>{if(player){player=null;running=false;$('play').textContent='▶ Play with readout';setLive(false,'Mic off');setStatus('Playback finished.')}};
-playStart=ctx.currentTime;player.start();running=true;last=0;$('play').textContent='■ Stop playback';setLive(true,'Playing file');setStatus('Playing your file.');loop()});
+sessLog=[];sessEnd=0;sessKeys=[];playStart=ctx.currentTime;player.start();running=true;last=0;$('play').textContent='■ Stop playback';setLive(true,'Playing file');setStatus('Playing your file.');loop()});
 
 drawRing(tr.sm);
 
@@ -462,6 +506,55 @@ $('tpDown').onclick=()=>{semis=Math.max(-11,semis-1);renderTools()};$('tpUp').on
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{tool=b.dataset.tool;renderTools()}));
 
 renderTools();
+
+/* ===== songs: saving, charts, sharing ===== */
+const SITE='https://luis8murillo-lab.github.io/key-finder/';
+let sessLog=[],sessEnd=0,sessStart=0,sessKeys=[];
+const store={get(){try{return JSON.parse(localStorage.getItem('kf.songs')||'[]')}catch(e){return[]}},set(a){try{localStorage.setItem('kf.songs',JSON.stringify(a));return true}catch(e){return false}}};
+let songs=store.get(),openSong=null,chartShift=0;
+function logChord(name,t){if(sessLog.length<3000)sessLog.push({n:name,t});sessEnd=t}
+function sessionChords(){const out=[];for(let i=0;i<sessLog.length;i++){const a=sessLog[i],b=sessLog[i+1];const d=(b?b.t:sessEnd)-a.t;if(d<.35&&b)continue;const L=out[out.length-1];if(L&&L.n===a.n)L.d+=d;else out.push({n:a.n,d:+Math.max(d,.3).toFixed(1)})}return out}
+/* group into repeated patterns: [{c:[names],x:repeats}] */
+function sections(names){const out=[];let i=0;while(i<names.length){let best={L:1,k:1,cov:1};
+for(let L=2;L<=8&&i+L*2<=names.length;L++){let k=1;while(i+(k+1)*L<=names.length&&names.slice(i+k*L,i+(k+1)*L).join('|')===names.slice(i,i+L).join('|'))k++;if(k>=2&&L*k>best.cov)best={L,k,cov:L*k}}
+if(best.k>=2){out.push({c:names.slice(i,i+best.L),x:best.k});i+=best.L*best.k}else{const L=out[out.length-1];if(L&&L.x===1&&L.c.length<4)L.c.push(names[i]);else out.push({c:[names[i]],x:1});i++}}return out}
+function today(){const d=new Date();return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
+function makeSong(chords,key,cents,title,keys){return{keys:keys&&keys.length>1?keys.map(k=>({r:k.r,mode:k.mode})):undefined,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:title||('Song · '+today()),created:Date.now(),key:key?{r:key.r,mode:key.mode}:null,cents:Math.round(cents||0),chords}}
+function saveSong(s){songs=[s,...songs.filter(x=>x.id!==s.id)];if(!store.set(songs))toast('Couldn\'t save on this device');renderSongs()}
+function songKeyName(s,shift){if(s.keys&&s.keys.length>1)return s.keys.map(k=>NOTES[(k.r+(shift||0)+120)%12]+' '+k.mode).join(' → ');return s.key?NOTES[(s.key.r+(shift||0)+120)%12]+' '+s.key.mode:'Key unknown'}
+function capoTip(s){if(!s.key)return'';const opts=EASY[s.key.mode].map(x=>({x,c:(s.key.r+chartShift-x+120)%12})).filter(o=>o.c>0&&o.c<=7).sort((a,b)=>a.c-b.c);return opts.length?`Capo ${opts[0].c}, play ${NOTES[opts[0].x]} ${s.key.mode} shapes`:''}
+function chartText(s){const names=s.chords.map(c=>shiftName(c.n,chartShift));const lines=sections(names).map(sec=>'| '+sec.c.join(' | ')+' |'+(sec.x>1?' x'+sec.x:''));
+return`${s.title}\nKey: ${songKeyName(s,chartShift)}${capoTip(s)?' · '+capoTip(s):''}\n\n${lines.join('\n')}\n\nMade with Key Finder · ${SITE}`}
+function b64u(str){return btoa(unescape(encodeURIComponent(str))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function unb64u(str){return decodeURIComponent(escape(atob(str.replace(/-/g,'+').replace(/_/g,'/'))))}
+function shareLink(s){const names=s.chords.map(c=>shiftName(c.n,chartShift));const k=s.key?[(s.key.r+chartShift+120)%12,s.key.mode==='major'?0:1]:null;const kp=s.keys?s.keys.map(x=>[(x.r+chartShift+120)%12,x.mode==='major'?0:1]):undefined;return SITE+'#c='+b64u(JSON.stringify({t:s.title,k,p:kp,c:names.join(' ')}))}
+function readShared(){const m=location.hash.match(/^#c=([A-Za-z0-9_-]+)$/);if(!m)return null;try{const o=JSON.parse(unb64u(m[1]));const chords=String(o.c||'').split(' ').filter(n=>parseChord(n)).slice(0,500).map(n=>({n,d:2}));if(!chords.length)return null;
+const key=Array.isArray(o.k)&&o.k[0]>=0&&o.k[0]<12?{r:o.k[0]|0,mode:o.k[1]?'minor':'major'}:null;const kp=Array.isArray(o.p)?o.p.filter(x=>Array.isArray(x)&&x[0]>=0&&x[0]<12).slice(0,12).map(x=>({r:x[0]|0,mode:x[1]?'minor':'major'})):null;const s=makeSong(chords,key,0,String(o.t||'Shared song').slice(0,80),kp);s.shared=true;return s}catch(e){return null}}
+
+function renderSongs(){const box=$('songs');if(!songs.length){box.innerHTML='<div class="empty">No saved songs yet. Play something, then tap Save song.</div>';return}
+box.innerHTML=songs.map(s=>{const pv=[...new Set(s.chords.map(c=>c.n))].slice(0,6);const h=s.key?hue(s.key.r):220;return`<button class="song" data-song="${s.id}" style="--h:${h}"><span class="st"></span><span class="sn"></span><span class="sm">${songKeyName(s)} · ${s.chords.length} chords · ${new Date(s.created).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><span class="sp">${pv.map(n=>`<i style="--h:${hue(rootOf(n))}">${n}</i>`).join('')}</span></button>`}).join('');
+box.querySelectorAll('.song').forEach(b=>{const s=songs.find(x=>x.id===b.dataset.song);b.querySelector('.sn').textContent=s.title})}
+
+function openChart(s){openSong=s;chartShift=0;$('cvTitle').value=s.title;$('cvSave').hidden=!s.shared;$('cvDel').hidden=!!s.shared;drawChart();const v=$('chartView');v.hidden=false;requestAnimationFrame(()=>v.classList.add('open'))}
+function drawChart(){const s=openSong,names=s.chords.map(c=>shiftName(c.n,chartShift));const kt=s.key?{r:(s.key.r+chartShift+120)%12}:null;if(kt)$('chartView').style.setProperty('--kh',hue(kt.r));
+$('cvMeta').textContent=songKeyName(s,chartShift)+(capoTip(s)?' · '+capoTip(s):'')+(s.cents&&Math.abs(s.cents)>=6?` · tuned ${Math.abs(s.cents)}¢ ${s.cents<0?'flat':'sharp'}`:'');
+$('cvShift').textContent=chartShift===0?'Original key':(chartShift>0?'+':'')+chartShift;
+$('cvBody').innerHTML=sections(names).map(sec=>`<div class="bar${sec.x>1?' has-rep':''}">${sec.c.map(n=>`<button class="cell" data-chord="${n}" style="--h:${hue(rootOf(n))}">${n}</button>`).join('')}${sec.x>1?`<span class="rep">Play ×${sec.x}</span>`:''}</div>`).join('')}
+function closeChart(){const v=$('chartView');v.classList.remove('open');setTimeout(()=>v.hidden=true,220);if(location.hash.startsWith('#c='))try{history.replaceState(null,'',location.pathname)}catch(e){}}
+$('cvClose').addEventListener('click',closeChart);
+$('cvTitle').addEventListener('input',()=>{if(!openSong)return;openSong.title=$('cvTitle').value.slice(0,80)||'Untitled';if(!openSong.shared)saveSong(openSong)});
+$('cvDown').addEventListener('click',()=>{chartShift=Math.max(-11,chartShift-1);drawChart()});$('cvUp').addEventListener('click',()=>{chartShift=Math.min(11,chartShift+1);drawChart()});
+async function copyText(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){const ta=$('cvCopyBox');ta.value=t;ta.hidden=false;ta.select();toast('Select and copy the text below')}}
+$('cvCopy').addEventListener('click',()=>copyText(chartText(openSong),'Chart copied — paste it in a text to your band'));
+$('cvLink').addEventListener('click',async()=>{const url=shareLink(openSong);if(navigator.share){try{await navigator.share({title:openSong.title,text:openSong.title+' — chord chart',url});return}catch(e){if(e&&e.name==='AbortError')return}}copyText(url,'Link copied — anyone can open it to see the chart')});
+$('cvSave').addEventListener('click',()=>{const s=openSong;delete s.shared;saveSong(s);$('cvSave').hidden=true;$('cvDel').hidden=false;toast('Saved to My songs')});
+let delArm=0;$('cvDel').addEventListener('click',()=>{if(Date.now()-delArm>3000){delArm=Date.now();$('cvDel').textContent='Tap again to delete';setTimeout(()=>$('cvDel').textContent='Delete song',3000);return}songs=songs.filter(x=>x.id!==openSong.id);store.set(songs);renderSongs();closeChart();toast('Song deleted')});
+$('songs').addEventListener('click',e=>{const b=e.target.closest('[data-song]');if(b){const s=songs.find(x=>x.id===b.dataset.song);if(s)openChart(s)}});
+$('saveSong').addEventListener('click',()=>{const ch=sessionChords();if(!ch.length){toast('Play some chords first');return}const s=makeSong(ch,tr.key,T.cents,null,sessKeys);saveSong(s);openChart(s);setTimeout(()=>{$('cvTitle').focus();$('cvTitle').select()},250)});
+$('saveFile').addEventListener('click',()=>{if(!segs.length)return;const s=makeSong(segs.map(x=>({n:x.name,d:+(x.end-x.start).toFixed(1)})),fileKey,T.cents,fileName.replace(/\.[^.]+$/,'').slice(0,60));saveSong(s);openChart(s)});
+renderSongs();
+{const sh=readShared();if(sh)setTimeout(()=>openChart(sh),300)}
+
 }
 </script>
 
