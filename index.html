@@ -198,6 +198,9 @@ body[data-tab=listen] [data-page=listen],body[data-tab=tuner] [data-page=tuner],
 </style>
 <section class="wrap" data-page="songs">
 <h1 class="ptitle">Songs</h1>
+<div class="mini" id="songTabs"><button data-v="songs" aria-pressed="true">My songs</button><button data-v="sets" aria-pressed="false">Setlists</button></div>
+<div id="setsPane" hidden><button class="btn2 addSong" id="newSet">+ New setlist</button><div id="setList"></div></div>
+<div id="songsPane">
 <button class="btn2 addSong" id="addSong">+ Type or paste chords</button>
 <input id="songFind" type="search" placeholder="Search songs or chords" aria-label="Search songs" hidden>
 <div class="songs" id="songs"></div>
@@ -207,6 +210,7 @@ body[data-tab=listen] [data-page=listen],body[data-tab=tuner] [data-page=tuner],
 <div class="pick"><label class="btn2" for="file" tabindex="0">Choose audio file</label><input type="file" id="file" accept="audio/*,video/*"><button class="btn2" id="play" hidden>▶ Play with readout</button><button class="btn2" id="saveFile" hidden>Save as song</button></div>
 <div id="fstat"></div>
 <div class="strip" id="tl"></div>
+</div>
 </div>
 </section>
 
@@ -302,6 +306,20 @@ body[data-tab=songs] .dock,body[data-tab=tools] .dock{display:none}
 #hearNow{font:700 30px "Instrument Sans",sans-serif;letter-spacing:-.03em;color:var(--ink);min-width:84px}#hearPos{flex:1;color:var(--mute);font-size:13px;line-height:1.3}
 #hearBar .btn2{height:38px;padding:0 12px;min-width:0}
 .cell.playing{background:var(--ink);color:var(--bg);border-color:var(--ink);transform:scale(1.04);transition:transform .12s}
+#songTabs{display:grid;grid-template-columns:1fr 1fr;margin:-6px 0 16px}#songTabs button{width:100%}
+.setRow{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;padding:16px 0;border-bottom:1px solid var(--line);gap:2px}
+.setRow b{font:400 24px/1.15 var(--serif);color:var(--ink)}.setRow span{font-size:13px;color:var(--mute)}
+#svTitle{width:100%;background:transparent;border:0;color:var(--ink);font:400 38px/1.05 var(--serif);padding:4px 0}
+#svMeta{color:var(--mute);font-size:14px;margin:2px 0 14px}
+.svItem{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.svItem .n{font:400 22px var(--serif);color:var(--mute);text-align:center}.svItem .t{min-width:0}.svItem .t b{display:block;font:400 21px/1.15 var(--serif);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.svItem .t span{font-size:12px;color:var(--mute)}
+.svItem .ctl{display:flex;gap:4px}.svItem .ctl button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--s1);color:var(--ink);font-size:15px}.svItem .ctl button:disabled{opacity:.3}
+#svPick{border:1px solid var(--line);border-radius:16px;padding:6px 12px;margin:10px 0}#svPick label{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:16px}#svPick label:last-of-type{border-bottom:0}#svPick input{width:20px;height:20px;accent-color:var(--ink)}
+#svPick .done{width:100%;margin:8px 0 4px}
+#setNav{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:8px;border:1px solid var(--line);border-radius:16px;padding:6px;margin:0 0 10px;background:color-mix(in oklch,var(--key) 8%,var(--s1))}
+#setNav .btn2{height:44px;min-width:0;padding:0;font-size:22px}#setNav .btn2:disabled{opacity:.3}
+#snMid{text-align:center;min-width:0}#snMid b{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#snMid span{font-size:12px;color:var(--mute)}
+.empty2{color:var(--mute);font-size:14px;padding:16px 0}
 #songFind{width:100%;box-sizing:border-box;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--s1);color:var(--ink);padding:0 12px;font:16px "Instrument Sans",sans-serif;margin-bottom:10px}
 .cvEdBar{display:flex;gap:8px;margin:6px 0 10px}.cvEdBar .btn2{flex:1}
 #cvBody.editing{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -374,6 +392,7 @@ body[data-tab=songs] .dock,body[data-tab=tools] .dock{display:none}
 
 <div id="chartView" class="ov" hidden role="dialog" aria-modal="true" aria-label="Chord chart"><div class="wrap">
 <div class="ovTop"><span class="lbl">Chord chart</span><button class="x" id="cvClose" aria-label="Close chart">✕</button></div>
+<div id="setNav" hidden><button class="btn2" id="snPrev" aria-label="Previous song">‹</button><div id="snMid"><b id="snName"></b><span id="snPos"></span></div><button class="btn2" id="snNext" aria-label="Next song">›</button></div>
 <input id="cvTitle" aria-label="Song title" maxlength="80">
 <div id="cvMeta"></div>
 <div class="cvTp"><button class="btn2" id="cvDown" aria-label="Transpose down">−</button><span id="cvShift">Original key</span><button class="btn2" id="cvUp" aria-label="Transpose up">+</button></div>
@@ -399,6 +418,16 @@ body[data-tab=songs] .dock,body[data-tab=tools] .dock{display:none}
 <div class="impRow"><input id="impBpm" type="number" inputmode="numeric" min="40" max="240" placeholder="BPM" aria-label="Tempo in BPM"><span>Tempo (optional) · 1 chord = 1 bar</span></div>
 <div id="impPrev"></div><div id="impInfo">Chords will show here as you type.</div>
 <button class="btn2 pri" id="impGo" disabled style="width:100%">Create song</button>
+</div></div>
+<div id="setView" class="ov" hidden role="dialog" aria-modal="true" aria-label="Setlist"><div class="wrap">
+<div class="ovTop"><span class="lbl">Setlist</span><button class="x" id="svClose" aria-label="Close setlist">✕</button></div>
+<input id="svTitle" aria-label="Setlist name" maxlength="60">
+<div id="svMeta"></div>
+<div id="svSongs"></div>
+<button class="btn2" id="svAdd" style="width:100%">+ Add songs</button>
+<div id="svPick" hidden></div>
+<button class="btn2 pri" id="svStart" style="width:100%;margin-top:14px">▶ Start the set</button>
+<div class="cvAct"><button class="btn2" id="svCopy">Copy list</button><button class="btn2" id="svDel">Delete setlist</button></div>
 </div></div>
 <div id="paView" class="ov" hidden role="dialog" aria-modal="true" aria-label="Play along"><div class="wrap">
 <div class="ovTop"><span id="paTitle" class="nox"></span><button class="x" id="paClose" aria-label="Close play-along">✕</button></div>
@@ -782,7 +811,7 @@ for(let L=2;L<=8&&i+L*2<=names.length;L++){let k=1;while(i+(k+1)*L<=names.length
 if(best.k>=2){out.push({c:names.slice(i,i+best.L),x:best.k});i+=best.L*best.k}else{const L=out[out.length-1];if(L&&L.x===1&&L.c.length<4)L.c.push(names[i]);else out.push({c:[names[i]],x:1});i++}}return out}
 function today(){const d=new Date();return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
 function makeSong(chords,key,cents,title,keys){return{keys:keys&&keys.length>1?keys.map(k=>({r:k.r,mode:k.mode})):undefined,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:title||('Song · '+today()),created:Date.now(),key:key?{r:key.r,mode:key.mode}:null,cents:Math.round(cents||0),chords}}
-function saveSong(s){songs=[s,...songs.filter(x=>x.id!==s.id)];if(!store.set(songs))toast('Couldn\'t save on this device');renderSongs()}
+function saveSong(s){const _i=songs.findIndex(x=>x.id===s.id);if(_i>=0)songs[_i]=s;else songs=[s,...songs];if(!store.set(songs))toast('Couldn\'t save on this device');renderSongs()}
 function songKeyName(s,shift){if(s.keys&&s.keys.length>1)return s.keys.map(k=>NOTES[(k.r+(shift||0)+120)%12]+' '+k.mode).join(' → ');return s.key?NOTES[(s.key.r+(shift||0)+120)%12]+' '+s.key.mode:'Key unknown'}
 function capoTip(s){if(!s.key)return'';if(EASY[s.key.mode].includes((s.key.r+chartShift+120)%12))return'';const opts=EASY[s.key.mode].map(x=>({x,c:(s.key.r+chartShift-x+120)%12})).filter(o=>o.c>0&&o.c<=7).sort((a,b)=>a.c-b.c);return opts.length?`Capo ${opts[0].c}, play ${NOTES[opts[0].x]} ${s.key.mode} shapes`:''}
 function chartText(s){const names=s.chords.map(c=>shiftName(c.n,chartShift));const lines=sections(names).map(sec=>'| '+sec.c.join(' | ')+' |'+(sec.x>1?' x'+sec.x:''));
@@ -797,13 +826,13 @@ function renderSongs(){const box=$('songs');const fe=$('songFind');fe.hidden=son
 box.innerHTML=list.map(s=>{const pv=[...new Set(s.chords.map(c=>c.n))].slice(0,6);const h=s.key?hue(s.key.r):220;return`<button class="song" data-song="${s.id}" style="--h:${h}"><span class="st"></span><span class="sn nox"></span><span class="sm">${songKeyName(s)}${s.bpm?' · '+s.bpm+' BPM':''} · ${s.chords.length} chords · ${new Date(s.created).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><span class="sp">${pv.map(n=>`<i style="--h:${hue(rootOf(n))}">${n}</i>`).join('')}</span></button>`}).join('');
 box.querySelectorAll('.song').forEach(b=>{const s=songs.find(x=>x.id===b.dataset.song);b.querySelector('.sn').textContent=s.title})}
 
-function openChart(s){openSong=s;chartShift=0;editing=false;edIdx=-1;edUndo=[];$('edPanel').hidden=true;$('cvEdit').textContent='✎ Edit chords';$('cvPlay').hidden=false;document.querySelector('#chartView .cvAct').hidden=false;$('cvHint').textContent='Tap a chord for the shape.';$('cvTitle').value=s.title;$('cvSave').hidden=!s.shared;$('cvDel').hidden=!!s.shared;drawChart();const v=$('chartView');v.hidden=false;requestAnimationFrame(()=>v.classList.add('open'))}
+function openChart(s){openSong=s;setTimeout(drawSetNav);chartShift=0;editing=false;edIdx=-1;edUndo=[];$('edPanel').hidden=true;$('cvEdit').textContent='✎ Edit chords';$('cvPlay').hidden=false;document.querySelector('#chartView .cvAct').hidden=false;$('cvHint').textContent='Tap a chord for the shape.';$('cvTitle').value=s.title;$('cvSave').hidden=!s.shared;$('cvDel').hidden=!!s.shared;drawChart();const v=$('chartView');v.hidden=false;requestAnimationFrame(()=>v.classList.add('open'))}
 function drawChart(){const s=openSong,names=s.chords.map(c=>shiftName(c.n,chartShift));const kt=s.key?{r:(s.key.r+chartShift+120)%12}:null;setSpell(s.key?{r:(s.key.r+chartShift+120)%12,mode:s.key.mode}:null);if(kt)$('chartView').style.setProperty('--kh',hue(kt.r));
 $('cvMeta').textContent=songKeyName(s,chartShift)+(s.bpm?' · '+s.bpm+' BPM':'')+(capoTip(s)?' · '+capoTip(s):'')+(s.cents&&Math.abs(s.cents)>=6?` · tuned ${Math.abs(s.cents)}¢ ${s.cents<0?'flat':'sharp'}`:'');
 $('cvShift').textContent=chartShift===0?'Original key':(chartShift>0?'+':'')+chartShift;
 if(editing){const b=$('cvBody');b.classList.add('editing');b.innerHTML=names.map((n,i)=>`<button class="cell${i===edIdx?' sel':''}" data-ei="${i}" style="--h:${hue(rootOf(n))}"><i>${i+1}</i>${n}</button>`).join('');edPanel();return}$('cvBody').classList.remove('editing');
 $('cvBody').innerHTML=sections(names).map((sec,si)=>`<div class="bar${sec.x>1?' has-rep':''}">${sec.c.map(n=>`<button class="cell" data-sec="${si}" data-chord="${n}" style="--h:${hue(rootOf(n))}">${n}</button>`).join('')}${sec.x>1?`<span class="rep">Play ×${sec.x}</span>`:''}</div>`).join('')}
-function closeChart(){hearStop();if(editing){editing=false;$('edPanel').hidden=true;$('cvEdit').textContent='✎ Edit chords';$('cvPlay').hidden=false;document.querySelector('#chartView .cvAct').hidden=false;$('cvHint').textContent='Tap a chord for the shape.'}const v=$('chartView');v.classList.remove('open');setTimeout(()=>setSpell(tr.key),230);setTimeout(()=>v.hidden=true,220);if(location.hash.startsWith('#c='))try{history.replaceState(null,'',location.pathname)}catch(e){}}
+function closeChart(){hearStop();setCtx=null;if(openSet)drawSet();if(editing){editing=false;$('edPanel').hidden=true;$('cvEdit').textContent='✎ Edit chords';$('cvPlay').hidden=false;document.querySelector('#chartView .cvAct').hidden=false;$('cvHint').textContent='Tap a chord for the shape.'}const v=$('chartView');v.classList.remove('open');setTimeout(()=>setSpell(tr.key),230);setTimeout(()=>v.hidden=true,220);if(location.hash.startsWith('#c='))try{history.replaceState(null,'',location.pathname)}catch(e){}}
 $('cvClose').addEventListener('click',closeChart);
 $('cvTitle').addEventListener('input',()=>{if(!openSong)return;openSong.title=$('cvTitle').value.slice(0,80)||'Untitled';if(!openSong.shared)saveSong(openSong)});
 $('cvDown').addEventListener('click',()=>{hearStop();chartShift=Math.max(-11,chartShift-1);drawChart()});$('cvUp').addEventListener('click',()=>{hearStop();chartShift=Math.min(11,chartShift+1);drawChart()});
@@ -963,6 +992,39 @@ function piFinishView(){const t=pi.times.filter(x=>x!=null),avg=t.length?t.reduc
 $('piNow').textContent=t.length>=9?'🎉':t.length>=6?'👍':'💪';$('piShape').innerHTML='';$('earQ').textContent='Round done';
 $('piTime').className=t.length>=7?'ok':'';$('piTime').textContent=t.length?`${t.length}/10 · avg ${avg.toFixed(1)}s · fastest ${fast.toFixed(1)}s`:'No chords caught. Check the mic and try again.';
 $('piHint').textContent=t.length>=7&&avg<2&&EAR.lv<2?'Fast hands! Try the next level.':avg>3?'Tip: practice switching between two chords slowly, then speed up.':'Come back tomorrow to keep your streak.'}
+
+
+/* ===== setlists ===== */
+const setStore={get(){try{return JSON.parse(localStorage.getItem('kf.sets')||'[]')}catch(e){return[]}},set(a){try{localStorage.setItem('kf.sets',JSON.stringify(a))}catch(e){}}};
+let sets=setStore.get(),openSet=null,setCtx=null,songPane='songs';
+function setSongs(st){return st.ids.map(id=>songs.find(x=>x.id===id)).filter(Boolean)}
+function saveSets(){setStore.set(sets);renderSets()}
+function showSongPane(v){songPane=v;$('songTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));$('setsPane').hidden=v!=='sets';$('songsPane').hidden=v!=='songs';if(v==='sets')renderSets()}
+$('songTabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)showSongPane(b.dataset.v)});
+function renderSets(){const box=$('setList');if(!sets.length){box.innerHTML='<div class="empty2">Group songs for a gig or rehearsal, put them in order, and flip through them on stage.</div>';return}
+box.innerHTML=sets.map(st=>{const ss=setSongs(st);return`<button class="setRow" data-set="${st.id}"><b class="nox"></b><span>${ss.length} song${ss.length===1?'':'s'}${ss.length?': '+escH(ss.slice(0,3).map(x=>x.title).join(', '))+(ss.length>3?'…':''):''}</span></button>`}).join('');
+box.querySelectorAll('.setRow').forEach(b=>{b.querySelector('b').textContent=sets.find(x=>x.id===b.dataset.set).title})}
+$('setList').addEventListener('click',e=>{const b=e.target.closest('[data-set]');if(b){const st=sets.find(x=>x.id===b.dataset.set);if(st)openSetView(st)}});
+$('newSet').addEventListener('click',()=>{const st={id:Date.now().toString(36),title:'Setlist · '+today(),ids:[],created:Date.now()};sets=[st,...sets];saveSets();openSetView(st,true)});
+function openSetView(st,pick){openSet=st;$('svTitle').value=st.title;drawSet();$('svPick').hidden=true;const v=$('setView');v.hidden=false;requestAnimationFrame(()=>v.classList.add('open'));if(pick&&songs.length)showPick();else if(pick)setTimeout(()=>{$('svTitle').focus();$('svTitle').select()},250)}
+function closeSetView(){const v=$('setView');v.classList.remove('open');setTimeout(()=>v.hidden=true,220);openSet=null;renderSets()}
+function drawSet(){const st=openSet;if(!st)return;st.ids=st.ids.filter(id=>songs.some(x=>x.id===id));const ss=setSongs(st);
+$('svMeta').textContent=ss.length?`${ss.length} song${ss.length===1?'':'s'}`:'No songs yet';
+$('svSongs').innerHTML=ss.map((x,i)=>`<div class="svItem"><span class="n">${i+1}</span><div class="t"><b class="nox"></b><span>${songKeyName(x)}${x.bpm?' · '+x.bpm+' BPM':''}</span></div><div class="ctl"><button data-up="${i}" aria-label="Move up"${i===0?' disabled':''}>↑</button><button data-dn="${i}" aria-label="Move down"${i===ss.length-1?' disabled':''}>↓</button><button data-rm="${i}" aria-label="Remove from setlist">✕</button></div></div>`).join('');
+$('svSongs').querySelectorAll('.svItem .t b').forEach((b,i)=>b.textContent=ss[i].title);$('svStart').disabled=!ss.length;$('svAdd').hidden=!$('svPick').hidden}
+$('svSongs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!openSet)return;const ids=openSet.ids;
+if(b.dataset.up){const i=+b.dataset.up;[ids[i-1],ids[i]]=[ids[i],ids[i-1]]}else if(b.dataset.dn){const i=+b.dataset.dn;[ids[i+1],ids[i]]=[ids[i],ids[i+1]]}else if(b.dataset.rm){ids.splice(+b.dataset.rm,1)}saveSets();drawSet()});
+function showPick(){if(!songs.length){toast('Save or add a song first');return}const st=openSet;$('svPick').innerHTML=songs.map(x=>`<label><input type="checkbox" value="${x.id}"${st.ids.includes(x.id)?' checked':''}><span class="nox"></span></label>`).join('')+'<button class="btn2 pri done" id="svPickDone">Done</button>';
+$('svPick').querySelectorAll('label span').forEach((sp,i)=>sp.textContent=songs[i].title);$('svPick').hidden=false;$('svAdd').hidden=true;
+$('svPickDone').onclick=()=>{const on=[...$('svPick').querySelectorAll('input')].filter(c=>c.checked).map(c=>c.value);st.ids=[...st.ids.filter(id=>on.includes(id)),...on.filter(id=>!st.ids.includes(id))];$('svPick').hidden=true;saveSets();drawSet()}}
+$('svAdd').addEventListener('click',showPick);$('svClose').addEventListener('click',closeSetView);
+$('svTitle').addEventListener('input',()=>{if(!openSet)return;openSet.title=$('svTitle').value.slice(0,60)||'Setlist';setStore.set(sets)});
+$('svStart').addEventListener('click',()=>{const ss=setSongs(openSet);if(!ss.length)return;setCtx={st:openSet,i:0};openChart(ss[0])});
+$('svCopy').addEventListener('click',()=>{const ss=setSongs(openSet);copyText(openSet.title+'\n\n'+ss.map((x,i)=>`${i+1}. ${x.title} (${songKeyName(x)}${x.bpm?', '+x.bpm+' BPM':''})`).join('\n')+`\n\nMade with Key Finder · ${SITE}`,'Setlist copied')});
+let setDelArm=0;$('svDel').addEventListener('click',()=>{if(Date.now()-setDelArm>3000){setDelArm=Date.now();$('svDel').textContent='Tap again to delete';setTimeout(()=>$('svDel').textContent='Delete setlist',3000);return}sets=sets.filter(x=>x!==openSet);setStore.set(sets);closeSetView();toast('Setlist deleted')});
+function drawSetNav(){const on=!!setCtx;$('setNav').hidden=!on;if(!on)return;const ss=setSongs(setCtx.st);$('snName').textContent=setCtx.st.title;$('snPos').textContent=`Song ${setCtx.i+1} of ${ss.length}`+(ss[setCtx.i+1]?` · next: ${ss[setCtx.i+1].title}`:'');$('snPrev').disabled=setCtx.i===0;$('snNext').disabled=setCtx.i>=ss.length-1}
+function setGo(d){if(!setCtx)return;const ss=setSongs(setCtx.st),i=setCtx.i+d;if(i<0||i>=ss.length)return;hearStop();setCtx.i=i;openChart(ss[i])}
+$('snPrev').addEventListener('click',()=>setGo(-1));$('snNext').addEventListener('click',()=>setGo(1));
 
 renderSongs();
 
