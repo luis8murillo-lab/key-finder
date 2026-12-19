@@ -601,6 +601,12 @@ body[data-tab=songs] .brand,body[data-tab=tools] .brand{visibility:hidden}
 .song .best{color:var(--good);font-weight:600}.song .sep{font-style:normal}
 .earKey{margin:2px 0 4px;font-size:15px;color:var(--mute)}.earKey b{color:var(--ink);font-size:17px}
 .earAns.keyed button{min-height:64px}.earAns.keyed button b{display:block;font:700 22px/1.1 var(--serif);letter-spacing:-.02em}.earAns.keyed button small{font-size:12px;margin-top:2px}
+#toast{top:auto!important;bottom:calc(140px + env(safe-area-inset-bottom))!important;white-space:normal!important;text-align:center;line-height:1.3;max-width:min(360px,calc(100vw - 32px))!important;border-radius:16px!important;pointer-events:none}
+.ov #toast{bottom:calc(40px + env(safe-area-inset-bottom))!important}
+.stPick::after{content:" ›"}
+.edAct button{font-size:15px!important;white-space:nowrap;padding:0 6px}
+#edBass button[data-b="-1"]{font-size:12px!important}
+.paCtl2 .tog,#paCtl2 .tog,.tog{white-space:nowrap}
 </style>
 <script>
 {
@@ -706,11 +712,11 @@ const SHAPE_E={'':[0,2,2,1,0,0],'m':[0,2,2,0,0,0],'7':[0,2,0,1,0,0],'maj7':[0,nu
 const SHAPE_A={'':[null,0,2,2,2,0],'m':[null,0,2,2,1,0],'7':[null,0,2,0,2,0],'maj7':[null,0,2,1,2,0],'m7':[null,0,2,0,1,0],'sus4':[null,0,2,2,3,0],'sus2':[null,0,2,2,0,0],'dim':[null,0,1,2,1,null]};
 const OPEN_STR=[40,45,50,55,59,64];
 function voicings(t){const out=[],seen=new Set(),add=(fr,label)=>{const k=fr.join(',');if(!seen.has(k)){seen.add(k);out.push({frets:fr,label})}};
-if(OPEN[t.name])add(OPEN[t.name],'Open');
+if(OPEN[t.name]){const fr=OPEN[t.name];const hasOpen=fr.some(x=>x===0);add(fr,hasOpen?'Open':'Barre, fret '+Math.min(...fr.filter(x=>x!=null)))}
 for(const [sh,base,lab] of [[SHAPE_E,4,'E shape'],[SHAPE_A,9,'A shape']]){const tpl=sh[t.q];if(!tpl)continue;let b=(t.root-base+12)%12;
 const fr=tpl.map(x=>x==null?null:x+b);if(Math.max(...fr.filter(x=>x!=null))>12)continue;add(fr,b===0?'Open':lab+', fret '+b)
 if(b===0){const b2=12;}}
-const top=fr=>Math.max(0,...fr.filter(x=>x!=null));out.sort((x,y)=>(y.label==='Open')-(x.label==='Open')||top(x.frets)-top(y.frets));return out}
+const top=fr=>Math.max(0,...fr.filter(x=>x!=null));const first=OPEN[t.name]?out[0]:null;out.sort((x,y)=>(y===first)-(x===first)||(y.label==='Open')-(x.label==='Open')||top(x.frets)-top(y.frets));return out}
 function voicingNotes(fr){return fr.map((f,i)=>f==null?null:OPEN_STR[i]+f).filter(x=>x!=null)}
 
 /* single-note pitch (YIN) for the tuner; returns {f,clarity} or null */
@@ -777,7 +783,7 @@ try{tap=ctx.createScriptProcessor(1024,1,1);const sink=ctx.createGain();sink.gai
 function setLive(on,txt){$('live').classList.toggle('on',on);$('liveTxt').textContent=txt;document.body.classList.toggle('listening',!!on)}
 function setStatus(t,err){const s=$('status');s.textContent=t;s.classList.toggle('err',!!err)}
 function setMeter(n,t){[...$('meter').children].forEach((m,i)=>m.classList.toggle('on',i<n));$('confTxt').textContent=t}
-function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;t.classList.remove('show');void t.offsetWidth;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},4200)}
+function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;t.classList.remove('show');void t.offsetWidth;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},2800)}
 function showTuning(){const c=T.cents,el=$('tune');if(Math.abs(c)<6){el.textContent='In tune';el.classList.remove('off')}else{el.textContent=`${Math.abs(Math.round(c))}¢ ${c<0?'flat':'sharp'} · auto-corrected`;el.classList.add('off')}}
 function resetRead(){nzReset();if(typeof tempoReset==='function')tempoReset();if(typeof setSpell==='function')setSpell(null);tr.reset();resetTune();hist=[];tones=new Set();bassPc=-1;const c=$('chord');c.textContent='—';c.className='chord idle nox';delete c.dataset.raw;c.style.fontSize='';c.style.backgroundImage='';setKh(220);$('ctag').textContent='Play something';$('key').textContent='—';$('keySub').textContent='Play for 10–20 seconds for a steady read.';$('tune').textContent='Tuning: listening';$('tune').classList.remove('off');setMeter(0,'Listening for a key');renderHist();renderDia();drawRing(tr.sm)}
 function showChord(t,name){tones=new Set(t.iv.map(i=>(t.root+i)%12));const sl=name.includes('/');bassPc=sl?NOTES.indexOf(name.split('/')[1]):-1;
@@ -917,7 +923,7 @@ else{const src=progression().length?progression():(k?DIA[k.mode].map(([iv,q])=>N
 if(!src.length){box.innerHTML='<div class="empty">Play some chords first. Transpose works on what you just played.</div>';return}
 const kt=k?{r:(k.r+semis+120)%12,mode:k.mode}:null;
 box.innerHTML=`<div class="tp"><button class="btn2 sq" id="tpDown" aria-label="Down a half step">−</button><div class="tpv"><b>${semis>0?'+':''}${semis}</b><span>${semis===0?'Original key':Math.abs(semis)+' half step'+(Math.abs(semis)>1?'s':'')+(semis>0?' up':' down')}</span></div><button class="btn2 sq" id="tpUp" aria-label="Up a half step">+</button></div>
-${k?`<p class="tpk">${keyName(k)} → <b style="color:hsl(${hue(kt.r)} 90% 72%)">${keyName(kt)}</b></p>`:''}
+${k?`<p class="tpk"><span>${keyName(k)}</span> → <b style="color:hsl(${hue(kt.r)} 90% 72%)">${keyName(kt)}</b></p>`:''}
 <div class="lbl2">${progression().length?'What you played':'Chords in the key'}</div><div class="strip">${src.map(n=>chip(n)).join('')}</div>
 <div class="lbl2">Transposed</div><div class="strip">${src.map(n=>chip(shiftName(n,semis))).join('')}</div>
 ${semis>0&&semis<=7?`<p class="hint">Or keep the original shapes and put a capo on fret ${semis}.</p>`:''}${semis!==0?'<button class="btn2" id="tpReset">Reset</button>':''}`;
@@ -1133,12 +1139,12 @@ box.innerHTML=`<div class="earTop"><div class="mini" id="earMode"><button data-v
 if(pi.done)piFinishView();else if(pi.on)piShow(false);else{$('piNow').textContent='';$('piShape').innerHTML=''}
 $('earMode').onclick=e=>{const b=e.target.closest('[data-v]');if(!b||b.dataset.v===EAR.mode)return;piStop();EAR.mode=b.dataset.v;earSave();earRound();buildEar()};
 $('earLv').onclick=e=>{const b=e.target.closest('[data-v]');if(!b||+b.dataset.v===EAR.lv)return;piStop();EAR.lv=+b.dataset.v;earSave();piRound();pi.lv=EAR.lv;buildEar()};
-$('piGo').onclick=async()=>{if(pi.done){piRound();pi.lv=EAR.lv;buildPlay();return}if(pi.on){pi.on=false;buildPlay();return}
+$('piGo').onclick=async()=>{if(pi.done){piRound();pi.lv=EAR.lv;buildPlay();return}if(pi.on){pi.on=false;if(pi.ownMic&&stream)stopMic();buildPlay();return}pi.ownMic=!stream;
 const ok=await startMic();if(!ok){$('piHint').textContent='Microphone is blocked. Allow it to play this game.';return}setMode('chords');pi.on=true;buildPlay()};
 $('piSkip').onclick=()=>{if(!pi||!pi.on)return;pi.skips++;pi.times[pi.i]=null;piNext()}}
 function piScoreTxt(){const t=pi.times.filter(x=>x!=null);if(!t.length)return`Score <b>0/${Math.min(pi.i,10)}</b>`;return`Score <b>${t.length}/${pi.i}</b> · avg <b>${(t.reduce((a,b)=>a+b,0)/t.length).toFixed(1)}s</b>`}
 function piShow(fresh){const n=pi.q[pi.i];setBig($('piNow'),n,$('piCard').clientWidth-40);$('piShape').innerHTML=paShapeSVG(n);if(fresh!==false)pi.shownT=performance.now();$('piTime').className='';$('piTime').textContent='';}
-function piNext(){pi.i++;if(pi.i>=pi.q.length){pi.done=true;pi.on=false;const t=pi.times.filter(x=>x!=null),bk='play'+EAR.lv;if(t.length>=7){const avg=t.reduce((a,b)=>a+b,0)/t.length;if(EAR.best[bk]==null||avg<EAR.best[bk])EAR.best[bk]=+avg.toFixed(2)}const d=earDay();if(EAR.last!==d){const y=new Date();y.setDate(y.getDate()-1);EAR.days=EAR.last===(y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate())?EAR.days+1:1;EAR.last=d}earSave()}
+function piNext(){pi.i++;if(pi.i>=pi.q.length){pi.done=true;pi.on=false;if(pi.ownMic&&stream)stopMic();const t=pi.times.filter(x=>x!=null),bk='play'+EAR.lv;if(t.length>=7){const avg=t.reduce((a,b)=>a+b,0)/t.length;if(EAR.best[bk]==null||avg<EAR.best[bk])EAR.best[bk]=+avg.toFixed(2)}const d=earDay();if(EAR.last!==d){const y=new Date();y.setDate(y.getDate()-1);EAR.days=EAR.last===(y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate())?EAR.days+1:1;EAR.last=d}earSave()}
 if(tool==='ear'&&EAR.mode==='play'){buildPlay();if(pi.on)piShow(true)}}
 function piOnChord(name){if(!pi||!pi.on||pi.done||tool!=='ear'||EAR.mode!=='play')return;const now=performance.now();if(now-pi.shownT<250)return;const want=pi.q[pi.i];if(base(name)!==base(want))return;
 const sec=(now-pi.shownT)/1000;pi.times[pi.i]=sec;$('piTime').className='ok';$('piTime').textContent=`✓ ${sec.toFixed(1)}s`;const c=$('piCard');c.classList.remove('hit');void c.offsetWidth;c.classList.add('hit');pi.on=false;
@@ -1187,7 +1193,7 @@ const STRUMS={basic:{n:'Basic',p:'D.D.D.D.'},pop:{n:'Pop',p:'D.DU.UDU'},folk:{n:
 function songStrum(s){return s&&STRUMS[s.strum]?s.strum:'basic'}
 function strumRowHTML(k){const P=STRUMS[k].p,L=P.length;return P.split('').map((c,i)=>`<i class="${c==='.'?'r':''}${i%2===0?' beat':''}"><b>${c==='D'?'↓':c==='U'?'↑':'·'}</b><small>${i%2===0?i/2+1:'&'}</small></i>`).join('')}
 function strumMark(id,i){const r=$(id);if(!r)return;const kids=r.children;for(let k=0;k<kids.length;k++)kids[k].classList.toggle('on',k===i)}
-function drawStrum(){if(!openSong)return;const k=songStrum(openSong);$('cvStrumBtn').textContent=STRUMS[k].n+' ›';const r=$('cvStrum');r.style.setProperty('--n',STRUMS[k].p.length);r.innerHTML=strumRowHTML(k);
+function drawStrum(){if(!openSong)return;const k=songStrum(openSong);$('cvStrumBtn').textContent=STRUMS[k].n;const r=$('cvStrum');r.style.setProperty('--n',STRUMS[k].p.length);r.innerHTML=strumRowHTML(k);
 const pr=$('paStrum');if(pr){pr.style.setProperty('--n',STRUMS[k].p.length);pr.innerHTML=strumRowHTML(k)}
 $('cvStrumOpts').innerHTML=Object.entries(STRUMS).map(([key,v])=>`<button data-st="${key}" aria-pressed="${key===k}">${v.n}</button>`).join('')}
 $('cvStrumBtn').addEventListener('click',()=>{$('cvStrumOpts').hidden=!$('cvStrumOpts').hidden});
@@ -1222,7 +1228,7 @@ function setTuning(k){if(!TUNINGS[k])k='std';tuningKey=k;STR=TUNINGS[k][1];lockS
 $('strs').innerHTML='<button data-s="-1" aria-pressed="true">Auto</button>'+STR.map(([n],i)=>`<button data-s="${i}" aria-pressed="false">${n}</button>`).join('');tnLabel();saveSet({tuning:k})}
 $('tuning').addEventListener('change',e=>setTuning(e.target.value));
 $('a4m').addEventListener('click',()=>{saveSet({a4:Math.max(430,SET.a4-1)});tnLabel()});$('a4p').addEventListener('click',()=>{saveSet({a4:Math.min(450,SET.a4+1)});tnLabel()});
-$('strs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;lockStr=+b.dataset.s;$('strs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+$('strs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;lockStr=+b.dataset.s;$('strs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));tnTarget=null;centsHist=[];tnEma=null;$('tuner').classList.remove('good');$('tnCents').textContent='';$('needle').setAttribute('transform','rotate(0 150 160)');if(lockStr>=0&&STR[lockStr]){const m=STR[lockStr][1];$('tnNote').textContent=NOTES[((m%12)+12)%12];$('tnOct').textContent=Math.floor(m/12)-1;$('tnHint').textContent='Play the '+NOTES[((m%12)+12)%12]+' string'}else{$('tnNote').textContent='';$('tnOct').textContent='';$('tnHint').textContent=stream?'Play one string at a time':'Tap Start to tune'}});
 /* gauge ticks */
 {let t='';for(let c=-50;c<=50;c+=5){const a=(c/50)*60*Math.PI/180,r1=c%25===0?118:126,x1=150+r1*Math.sin(a),y1=160-r1*Math.cos(a),x2=150+136*Math.sin(a),y2=160-136*Math.cos(a);t+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${c===0?'#34c759':'#3a3f4a'}" stroke-width="${c===0?4:2}" stroke-linecap="round"/>`}
 $('gTicks').innerHTML=t}
@@ -1234,7 +1240,7 @@ function tunerStep(level){const thr=.0012*Math.pow(.7,+$('sens').value-5);$('tnL
 if(level<thr){if(performance.now()-lastPitchT>1500){$('tnHint').textContent='Play one string at a time';$('tuner').classList.remove('good')}return}
 const r=pitchYIN(buf,ctx.sampleRate);if(!r||r.clarity<.6){if(performance.now()-lastPitchT>800)$('tnHint').textContent='Hearing sound — let one string ring';return}lastPitchT=performance.now();
 const midi=69+12*Math.log2(r.f/SET.a4);let target,si=-1;
-if(lockStr>=0){si=lockStr;target=STR[si][1];if(Math.abs(midi-target)>6)return}
+if(lockStr>=0){si=lockStr;target=STR[si][1];if(Math.abs(midi-target)>6){const tp=((target%12)+12)%12;$('tnHint').textContent=midi<target?'Way too low · tighten (tune up)':'Way too high · loosen (tune down)';$('tnNote').textContent=NOTES[tp];$('tnOct').textContent=Math.floor(target/12)-1;$('tnCents').textContent='';$('tuner').classList.remove('good');$('needle').setAttribute('transform',`rotate(${midi<target?-60:60} 150 160)`);return}}
 else{target=Math.round(midi);let bd=9;if(STR.length)STR.forEach(([n,m],i)=>{const d=Math.abs(midi-m);if(d<1.5&&d<bd){bd=d;si=i;target=m}})}
 const c=(midi-target)*100;if(target!==tnTarget){tnTarget=target;centsHist=[];tnEma=null}centsHist.push(c);const keep=level<.01?9:5;while(centsHist.length>keep)centsHist.shift();const med=[...centsHist].sort((a,b)=>a-b)[centsHist.length>>1];tnEma=tnEma==null?med:tnEma+(med-tnEma)*(level<.01?.25:.5);const sm=tnEma;
 const pc=((target%12)+12)%12;$('tnNote').textContent=NOTES[pc];$('tnOct').textContent=Math.floor(target/12)-1;$('tuner').style.setProperty('--h',hue(pc));
@@ -1272,7 +1278,7 @@ if(PAS.simple)out.forEach(it=>it.n=simplifyName(it.n));const m=[];for(const it o
 function paRanges(items){const names=items.map(x=>x.n),r=[];let pos=0;for(const sec of sections(names)){for(let k=0;k<sec.x;k++){r.push([pos,pos+sec.c.length-1]);pos+=sec.c.length}}return r}
 function paOpen(){if(!openSong||!openSong.chords.length)return;pa={items:paBuild(),i:0,hits:0,misses:0,streak:0,best:0,done:false,playing:false,t:0,hitCur:false,loop:null};
 $('paTitle').textContent=openSong.title;$('paView').hidden=false;requestAnimationFrame(()=>$('paView').classList.add('open'));paSync();paDraw();
-startMic().then(ok=>{if(ok){setMode('chords');$('paMic').textContent=PAS.mode==='time'?'Listening · tap Start when ready':'Listening · play the chord shown'}else $('paMic').textContent='Microphone is blocked. Allow it to use play-along.'})}
+pa.ownMic=!stream;startMic().then(ok=>{if(ok){setMode('chords');$('paMic').textContent=PAS.mode==='time'?'Listening · tap Start when ready':'Listening · play the chord shown'}else $('paMic').textContent='Microphone is blocked. Allow it to use play-along.'})}
 function paSync(){if($('paStrum'))$('paStrum').hidden=PAS.mode!=='time';$('paBack2').hidden=PAS.mode!=='time';$('paBack2').setAttribute('aria-pressed',String(!!PAS.backing));$('paMode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===PAS.mode)));$('paSpdBox').hidden=PAS.mode!=='time';$('paSpd').textContent=Math.round(PAS.speed*100)+'%';
 $('paSimple').setAttribute('aria-pressed',String(PAS.simple));$('paLoop').setAttribute('aria-pressed',String(!!(pa&&pa.loop)));$('paGo').hidden=PAS.mode!=='time';$('paGo').textContent=pa&&pa.playing?'Pause':'Start';$('paTimerTrack').style.visibility=PAS.mode==='time'?'visible':'hidden';$('paFoot').classList.toggle('three',PAS.mode==='time')}
 function paShapeSVG(name){const p=parseChord(name);if(!p)return'';let v;if(SET.diag==='uke')v=findVoicings(UKE,p.t)[0];else{const vs=voicings(p.t);v=(p.bass>=0?slashVoicings(vs,p.bass,name)[0]:null)||vs[0]}return v?guitarSVG(v,p.t):''}
@@ -1299,7 +1305,7 @@ paCountT.push(setTimeout(()=>{paCountT=[];p.playing=true;$('paMic').textContent=
 function paStop(){if(pa){pa.playing=false;if(!pa.done&&PAS.mode==='time')$('paMic').textContent='Paused · tap Start to continue'}paCountT.forEach(clearTimeout);paCountT=[];cancelAnimationFrame(paRaf);if(pa&&!pa.done)paSync()}
 function paTick(){const p=pa;if(!p||!p.playing||p.done)return;const now=performance.now();{const P=STRUMS[songStrum(openSong)].p,e8=paBeatMs()/1000*PAS.speed/2,si=Math.floor(p.t/e8+1e-6);strumMark('paStrum',si%P.length);if(PAS.backing&&p.bk!==p.i+':'+si&&p.t<pa.items[p.i].d-.05){p.bk=p.i+':'+si;const c=P[si%P.length];if(c!=='.'||si===0)strum(p.items[p.i].n,ctx.currentTime+.01,si%P.length===0,e8*3,c==='.'?'D':c)}}p.t+=(now-paLastT)/1000*PAS.speed;paLastT=now;const it=p.items[p.i];
 $('paTimer').style.width=Math.max(0,100*(1-p.t/it.d))+'%';if(p.t>=it.d){paAdvance(p.hitCur)}paRaf=requestAnimationFrame(paTick)}
-function paClose(){paStop();pa=null;const v=$('paView');v.classList.remove('open');setTimeout(()=>v.hidden=true,220)}
+function paClose(){const own=pa&&pa.ownMic;paStop();pa=null;if(own&&stream)stopMic();const v=$('paView');v.classList.remove('open');setTimeout(()=>v.hidden=true,220)}
 $('cvPlay').addEventListener('click',paOpen);$('paClose').addEventListener('click',paClose);
 $('paSkip').addEventListener('click',()=>{if(!pa)return;if(PAS.mode==='time'&&pa.playing){pa.misses++;pa.streak=0;pa.i++;if(pa.loop&&pa.i>pa.loop[1])pa.i=pa.loop[0];if(pa.i>=pa.items.length){pa.done=true;pa.i=pa.items.length-1}pa.t=0;pa.hitCur=false;paDraw()}else paAdvance(false)});
 $('paBack').addEventListener('click',()=>{if(pa&&pa.i>0){pa.i--;pa.t=0;pa.hitCur=false;paDraw()}});
@@ -1344,7 +1350,7 @@ const ES={
 'Add a song by chords':'Agregar canción por acordes','Add chords':'Agregar acordes','Analyze a recording':'Analizar una grabación',
 'Any chord you see opens its shape for guitar, ukulele or piano.':'Toca cualquier acorde para ver cómo se pone en guitarra, ukulele o piano.',
 'Any key':'Cualquier tono','Auto':'Auto','Auto picks the closest string. Tap a string to lock it.':'Auto elige la cuerda más cercana. Toca una cuerda para fijarla.',
-'Back':'Atrás','Backing':'Acompañamiento','Bass note':'Nota del bajo','Best':'Mejor','Best avg':'Mejor promedio',
+'Back':'Atrás','Bass note':'Nota del bajo','Best':'Mejor','Best avg':'Mejor promedio',
 'Capo':'Cejilla','Chart text':'Texto del cifrado','Choose audio file':'Elegir archivo de audio','Chord':'Acorde','Chord chart':'Cifrado','Chord shapes':'Diagramas de acordes','Chord type':'Tipo de acorde',
 'Chords':'Acordes','Chords in this key':'Acordes de esta tonalidad','Chords in the key':'Acordes de la tonalidad','Chords will show here as you type.':'Los acordes aparecerán aquí mientras escribes.',
 'Circle of fifths showing detected notes':'Círculo de quintas con las notas detectadas','Close':'Cerrar','Close chart':'Cerrar cifrado','Close play-along':'Cerrar práctica','Close setlist':'Cerrar repertorio',
@@ -1377,7 +1383,7 @@ const ES={
 'Search songs':'Buscar canciones','Search songs or chords':'Buscar canciones o acordes','Sections':'Secciones','Setlist':'Repertorio','Setlist name':'Nombre del repertorio','Setlists':'Repertorios',
 'Settings':'Ajustes','Share link':'Compartir enlace','Show how to play this chord':'Ver cómo tocar este acorde','Shows up once a key is found.':'Aparece cuando se encuentra la tonalidad.',
 'Simple chords':'Acordes simples','Sing or hum. Shows your note and finds the key of your melody.':'Canta o tararea. Muestra tu nota y la tonalidad de tu melodía.',
-'Skip':'Saltar','Song title':'Título de la canción','Which chord do you hear?':'¿Qué acorde escuchas?','No sound? Turn off silent mode and turn the volume up.':'¿No se oye? Quita el modo silencio y sube el volumen.','Minutes':'Minutos','Day streak':'Racha de días','This week':'Esta semana','Play for a few minutes and your week shows up here.':'Toca unos minutos y aquí verás tu semana.','Strum':'Rasgueo','Basic':'Básico','Folk':'Folk','Eighths':'Corcheas','Reggae':'Reggae','Waltz 3/4':'Vals 3/4','Let it ring':'Dejar sonar','Pop':'Pop','In tune ✓':'Afinado ✓','Guitar diagram':'Diagrama de guitarra','Songs':'Canciones','Start':'Empezar','Start listening':'Empezar a escuchar','Start tuner':'Encender afinador','Stop':'Detener','String':'Cuerda',
+'Skip':'Saltar','Song title':'Título de la canción','Setlist copied':'Repertorio copiado','none':'sin','Way too low · tighten (tune up)':'Muy bajo · aprieta (sube)','Way too high · loosen (tune down)':'Muy alto · afloja (baja)','Backing':'Banda','Which chord do you hear?':'¿Qué acorde escuchas?','No sound? Turn off silent mode and turn the volume up.':'¿No se oye? Quita el modo silencio y sube el volumen.','Minutes':'Minutos','Day streak':'Racha de días','This week':'Esta semana','Play for a few minutes and your week shows up here.':'Toca unos minutos y aquí verás tu semana.','Strum':'Rasgueo','Basic':'Básico','Folk':'Folk','Eighths':'Corcheas','Reggae':'Reggae','Waltz 3/4':'Vals 3/4','Let it ring':'Dejar sonar','Pop':'Pop','In tune ✓':'Afinado ✓','Guitar diagram':'Diagrama de guitarra','Songs':'Canciones','Start':'Empezar','Start listening':'Empezar a escuchar','Start tuner':'Encender afinador','Stop':'Detener','String':'Cuerda',
 'Strum or pick near the mic.':'Rasguea o puntea cerca del micrófono.','Strum, sing or play piano near your phone. The chord shows in the middle and the key appears below.':'Rasguea, canta o toca piano cerca del teléfono. El acorde aparece en el centro y la tonalidad abajo.',
 'Tap Start':'Toca Empezar','Tap Start and play':'Toca Empezar y a tocar','Tap Start and sing':'Toca Empezar y canta','Tap Start to tune':'Toca Empezar para afinar','Tap a chord':'Toca un acorde',
 'Tap a chord for the shape.':'Toca un acorde para ver cómo se pone.','Tap a chord to change it.':'Toca un acorde para cambiarlo.','Tap a chord to see the shape.':'Toca un acorde para ver cómo se pone.',
@@ -1425,7 +1431,7 @@ const ES_P=[
 [/^(\d+)\/10 · avg (.+) · fastest (.+)$/,(m,a,b,c)=>`${a}/10 · promedio ${b} · más rápido ${c}`],[/^avg$/,()=>'prom.'],[/^Setlist · (.+)$/,(m,a)=>'Repertorio · '+a],[/^Song · (.+)$/,(m,a)=>'Canción · '+a],
 [/^Slash chord: let (.+) ring as the lowest note \(or have the bass play it\)\.$/,(m,a)=>`Acorde con bajo: deja sonar ${a} como nota más grave (o que la toque el bajo).`],
 [/^Slash chord: the bass player covers (.+)\.$/,(m,a)=>`Acorde con bajo: el bajista toca ${a}.`],[/^(.+) in the bass$/,(m,a)=>a+' en el bajo'],
-[/^Recording · (.+)$/,(m,a)=>'Grabación · '+a],[/^(\d+) BPM$/,(m,a)=>a+' BPM'],[/^Best (\d+)%$/,(m,a)=>'Mejor '+a+'%'],
+[/^Recording · (.+)$/,(m,a)=>'Grabación · '+a],[/^(\d+) BPM$/,(m,a)=>a+' BPM'],[/^Play the (.+) string$/,(m,a)=>'Toca la cuerda '+a],[/^Barre, fret (\d+)$/,(m,a)=>'Cejilla, traste '+a],[/^Best (\d+)%$/,(m,a)=>'Mejor '+a+'%'],
 [/^(.+) (major|minor)$/,(m,a,b)=>esT(a)+' '+(b==='major'?'mayor':'menor')]
 ];
 function esT(t){if(!t)return t;const lead=t.match(/^\s*/)[0],trail=t.match(/\s*$/)[0],core=t.trim();if(!core)return t;
