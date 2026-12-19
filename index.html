@@ -72,6 +72,7 @@ button:focus-visible,input:focus-visible,label:focus-visible{outline:2px solid v
 </div>
 <div id="sensPanel" hidden>
 <div class="setL">Mic sensitivity</div><input type="range" id="sens" min="1" max="10" value="5"><div class="lab"><span>Noisy room</span><span>Quiet playing</span></div>
+<div class="setR"><span>Language</span><div class="mini nox" id="setLang"><button data-v="en">English</button><button data-v="es">Español</button></div></div>
 <div class="setR"><span>Note names</span><div class="mini" id="setNames"><button data-v="abc" class="nox">C D E</button><button data-v="solfege">Do Re Mi</button></div></div>
 <div class="setR"><span>Chord shapes</span><div class="mini" id="setDiag"><button data-v="guitar">Guitar</button><button data-v="uke">Ukulele</button></div></div>
 <div class="setR"><span>Left-handed</span><div class="mini" id="setLefty"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
@@ -684,6 +685,8 @@ return{bpm:Math.round(bpm),conf:Math.max(0,Math.min(1,b/z))}}
 /* ENGINE END */
 
 let SET={names:'abc',diag:'guitar',lefty:'0',a4:440,tuning:'std'};try{Object.assign(SET,JSON.parse(localStorage.getItem('kf.set')||'{}'))}catch(e){}
+if(!SET.lang){SET.lang=/^es\b/i.test(navigator.language||'')?'es':'en';if(SET.lang==='es'&&!SET.namesChosen)SET.names='solfege'}
+const LANG=SET.lang;document.documentElement.lang=LANG;
 function saveSet(o){Object.assign(SET,o);try{localStorage.setItem('kf.set',JSON.stringify(SET))}catch(e){}}
 const $=id=>document.getElementById(id);
 const hue=pc=>FIFTHS.indexOf(((pc%12)+12)%12)*30;
@@ -1191,7 +1194,9 @@ $('paLoop').addEventListener('click',()=>{if(!pa)return;if(pa.loop)pa.loop=null;
 
 /* ===== settings wiring ===== */
 function bindMini(id,key,after){const el=$(id);const sync=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(SET[key]))));sync();el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const old=SET[key];saveSet({[key]:b.dataset.v});sync();if(after)after(old,b.dataset.v)})}
-bindMini('setNames','names',(o,n)=>{if(o!==n){if(n==='solfege')xlAll();else location.reload()}});
+bindMini('setNames','names',(o,n)=>{saveSet({namesChosen:1});if(o!==n){if(n==='solfege')xlAll();else location.reload()}});
+bindMini('setLang','lang',(o,n)=>{if(o===n)return;if(n==='es'&&!SET.namesChosen)saveSet({names:'solfege'});if(n==='en'&&!SET.namesChosen)saveSet({names:'abc'});location.reload()});
+if(LANG==='es'){saveSet({lang:'es'});setTimeout(()=>{xlNode(document.body);esAttrs()},0)}
 bindMini('setDiag','diag');bindMini('setLefty','lefty');
 setTuning(SET.tuning);
 
@@ -1211,10 +1216,109 @@ function setBig(el,raw,maxW){el.dataset.raw=raw;el.innerHTML=fmtBig(raw);fitBig(
 function fitBig(el,maxW){el.style.fontSize='';if(!maxW||!el.offsetParent)return;const w=el.scrollWidth;if(w>maxW){const fs=parseFloat(getComputedStyle(el).fontSize);el.style.fontSize=Math.max(28,Math.floor(fs*maxW/w))+'px'}}
 const bigW={chord:()=>$('ring').clientWidth*.6,paNow:()=>$('paNow').parentElement.clientWidth-16,shName:()=>$('sheet').querySelector('.sh').clientWidth-110};
 function refreshBig(){for(const id of ['chord','paNow','shName']){const el=$(id);if(el&&el.dataset.raw)setBig(el,el.dataset.raw,bigW[id]())}}
-function xlNode(n){if(n.nodeType===3){const pe=n.parentElement;if(!pe||pe.closest('.nox,script,style,textarea,input,option'))return;const v=n.data,w=xlText(v,SPELL,!!pe.closest('.nospell'));if(w!==v)n.data=w}else if(n.nodeType===1&&!n.closest('.nox,script,style')){const it=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let x;const a=[];while(x=it.nextNode())a.push(x);a.forEach(xlNode)}}
+/* ===== Español ===== */
+const ES={
+'+ Add':'+ Agregar','+ Add songs':'+ Agregar canciones','+ F, Bm, 7ths':'+ F, Bm, séptimas','+ New setlist':'+ Nuevo repertorio','+ Type or paste chords':'+ Escribe o pega acordes',
+'Add a song by chords':'Agregar canción por acordes','Add chords':'Agregar acordes','Analyze a recording':'Analizar una grabación',
+'Any chord you see opens its shape for guitar, ukulele or piano.':'Toca cualquier acorde para ver cómo se pone en guitarra, ukulele o piano.',
+'Any key':'Cualquier tono','Auto':'Auto','Auto picks the closest string. Tap a string to lock it.':'Auto elige la cuerda más cercana. Toca una cuerda para fijarla.',
+'Back':'Atrás','Backing':'Acompañamiento','Bass note':'Nota del bajo','Best':'Mejor','Best avg':'Mejor promedio',
+'Capo':'Cejilla','Chart text':'Texto del cifrado','Choose audio file':'Elegir archivo de audio','Chord':'Acorde','Chord chart':'Cifrado','Chord shapes':'Diagramas de acordes','Chord type':'Tipo de acorde',
+'Chords':'Acordes','Chords in this key':'Acordes de esta tonalidad','Chords in the key':'Acordes de la tonalidad','Chords will show here as you type.':'Los acordes aparecerán aquí mientras escribes.',
+'Circle of fifths showing detected notes':'Círculo de quintas con las notas detectadas','Close':'Cerrar','Close chart':'Cerrar cifrado','Close play-along':'Cerrar práctica','Close setlist':'Cerrar repertorio',
+'Confident':'Seguro','Very confident':'Muy seguro','Likely':'Probable','Still unsure':'Aún no seguro','No clear key':'Tonalidad no clara',
+'Copy list':'Copiar lista','Copy text':'Copiar texto','Create song':'Crear canción','Delete':'Eliminar','Delete song':'Eliminar canción','Delete setlist':'Eliminar repertorio',
+'Detected tempo. Tap to set the metronome':'Tempo detectado. Toca para ponerlo en el metrónomo','Done':'Listo','Done editing':'Terminar edición','Ear':'Oído','Easy':'Fácil','Medium':'Medio','Hard':'Difícil',
+'Everything else':'Todo lo demás','Faster':'Más rápido','Slower':'Más lento','Get started':'Empezar','Next':'Siguiente',
+'Guitar':'Guitarra','Piano':'Piano','Voice':'Voz','Guitar + Voice':'Guitarra + Voz','Song':'Canción','Ukulele':'Ukulele',
+'Guitar diagram':'Diagrama de guitarra','Piano keys':'Teclas de piano','Instrument':'Instrumento','Instrument and tuning':'Instrumento y afinación',
+'Guitar · Standard':'Guitarra · Estándar','Guitar · Drop D':'Guitarra · Drop D','Guitar · Half-step down':'Guitarra · Medio tono abajo','Guitar · Open G':'Guitarra · Sol abierto','Guitar · DADGAD':'Guitarra · DADGAD',
+'Bass · Standard':'Bajo · Estándar','Ukulele · GCEA':'Ukulele · GCEA','Chromatic · any note':'Cromático · cualquier nota',
+'Hearing you.':'Te escucho.','In the key':'En la tonalidad','In time':'A tiempo','Wait for me':'Espérame','In tune':'Afinado','on pitch':'afinado',
+'Key':'Tonalidad','Key Finder':'Key Finder','Left-handed':'Zurdo','Listen':'Escuchar','Listening':'Escuchando','Listening for a key':'Buscando la tonalidad',
+'Listening · play the chord shown':'Escuchando · toca el acorde que ves','Listening · tap Start when ready':'Escuchando · toca Empezar cuando estés listo','Listening · play each chord on time':'Escuchando · toca cada acorde a tiempo',
+'Listening… play something.':'Escuchando… toca algo.','Live':'En vivo','Live frequency bars':'Barras de frecuencia en vivo','Loop section':'Repetir sección',
+'Lower reference pitch':'Bajar tono de referencia','Raise reference pitch':'Subir tono de referencia','Major':'Mayor','Minor':'Menor','Metronome':'Metrónomo',
+'Mic is off.':'Micrófono apagado.','Mic level':'Nivel del micrófono','Mic off':'Micrófono apagado','Mic sensitivity':'Sensibilidad del micrófono','Noisy room':'Lugar ruidoso','Quiet playing':'Tocando suave',
+'Move down':'Bajar','Move up':'Subir','My songs':'Mis canciones','Next shape':'Siguiente posición','Previous shape':'Posición anterior','Next song':'Siguiente canción','Previous song':'Canción anterior',
+'No capo':'Sin cejilla','No chords found yet. Try names like C, Am, F♯m7, B♭, G/B.':'Aún no hay acordes. Prueba con C, Am, F♯m7, B♭, G/B.',
+'No saved songs yet. Play something, then tap Save song.':'Aún no hay canciones. Toca algo y luego Guardar canción.','None yet.':'Nada aún.','Note names':'Nombres de notas',
+'Off':'Apagado','On':'Encendido','Open chords':'Acordes abiertos','Original key':'Tono original','Paused · tap Start to continue':'En pausa · toca Empezar para seguir',
+'Pick a voice memo or song file for its key and chord timeline.':'Elige una nota de voz o canción para ver su tonalidad y acordes.',
+'Play a bit so I can find the key, then I\'ll show the easiest capo spots.':'Toca un poco para encontrar la tonalidad y te muestro dónde poner la cejilla.',
+'Play a song from a speaker or another phone. Drums are filtered out.':'Pon una canción en una bocina u otro teléfono. La batería se filtra.',
+'Play along':'Practicar','Play and sing. Your voice is filtered out of the chord readout.':'Toca y canta. Tu voz no afecta la lectura de acordes.',
+'Play anything':'Toca lo que quieras','Play chords or a melody.':'Toca acordes o una melodía.','Play each chord as fast as you can':'Toca cada acorde lo más rápido que puedas',
+'Play for 10–20 seconds for a steady read.':'Toca 10–20 segundos para una lectura estable.','Play it':'Tócalo','Play some chords first. Transpose works on what you just played.':'Primero toca unos acordes. Transportar usa lo que acabas de tocar.',
+'Play something':'Toca algo','Play the chord':'Toca el acorde','Practice again':'Practicar otra vez','Practice daily to build a streak':'Practica cada día para hacer una racha',
+'Recent':'Recientes','Remove from setlist':'Quitar del repertorio','Save as song':'Guardar como canción','Save song':'Guardar canción','Save to my songs':'Guardar en mis canciones','Score':'Puntos',
+'Search songs':'Buscar canciones','Search songs or chords':'Buscar canciones o acordes','Sections':'Secciones','Setlist':'Repertorio','Setlist name':'Nombre del repertorio','Setlists':'Repertorios',
+'Settings':'Ajustes','Share link':'Compartir enlace','Show how to play this chord':'Ver cómo tocar este acorde','Shows up once a key is found.':'Aparece cuando se encuentra la tonalidad.',
+'Simple chords':'Acordes simples','Sing or hum. Shows your note and finds the key of your melody.':'Canta o tararea. Muestra tu nota y la tonalidad de tu melodía.',
+'Skip':'Saltar','Song title':'Título de la canción','In tune ✓':'Afinado ✓','Guitar diagram':'Diagrama de guitarra','Songs':'Canciones','Start':'Empezar','Start listening':'Empezar a escuchar','Start tuner':'Encender afinador','Stop':'Detener','String':'Cuerda',
+'Strum or pick near the mic.':'Rasguea o puntea cerca del micrófono.','Strum, sing or play piano near your phone. The chord shows in the middle and the key appears below.':'Rasguea, canta o toca piano cerca del teléfono. El acorde aparece en el centro y la tonalidad abajo.',
+'Tap Start':'Toca Empezar','Tap Start and play':'Toca Empezar y a tocar','Tap Start and sing':'Toca Empezar y canta','Tap Start to tune':'Toca Empezar para afinar','Tap a chord':'Toca un acorde',
+'Tap a chord for the shape.':'Toca un acorde para ver cómo se pone.','Tap a chord to change it.':'Toca un acorde para cambiarlo.','Tap a chord to see the shape.':'Toca un acorde para ver cómo se pone.',
+'Tap tempo':'Marcar tempo','Tempo':'Tempo','Tempo (optional) · 1 chord = 1 bar':'Tempo (opcional) · 1 acorde = 1 compás','Tempo in BPM':'Tempo en BPM',
+'Too low · tighten (tune up)':'Muy bajo · aprieta (sube)','Too high · loosen (tune down)':'Muy alto · afloja (baja)','Tool':'Herramienta','Tools':'Herramientas','Transpose':'Transportar','Transpose down':'Bajar tono','Transpose up':'Subir tono',
+'Tune up in Tuner, save and play along in Songs, and find capo, transpose and a metronome in Tools.':'Afina en Afinador, guarda y practica en Canciones, y encuentra cejilla, transportar y metrónomo en Herramientas.',
+'Tuner':'Afinador','Tuning: listening':'Afinación: escuchando','Undo':'Deshacer','Uses your mic. Switch chords as fast and clean as you can.':'Usa tu micrófono. Cambia de acorde lo más rápido y limpio que puedas.',
+'What kind of chord is this?':'¿Qué tipo de acorde es?','You\'ll hear the key, then a chord. Which one?':'Oirás la tonalidad y luego un acorde. ¿Cuál es?',
+'happy':'alegre','sad':'triste','home':'casa','next':'sigue','none':'ninguna','maj':'may','bluesy':'blusero','open':'abierto','dreamy':'soñador','smooth':'suave','tense':'tenso',
+'Dom 7':'Dom 7','Sus 4':'Sus 4','Sus 2':'Sus 2','Maj 7':'Maj 7','Minor 7':'Menor 7','Dim':'Dism',
+'■ Stop':'■ Detener','▶ Play along':'▶ Practicar','▶ Play with readout':'▶ Reproducir con lectura','▶ Start the set':'▶ Empezar el repertorio','♪ Hear it':'♪ Escuchar','✎ Edit chords':'✎ Editar acordes','✓ Nice':'✓ ¡Bien!',
+'■ Stop playback':'■ Detener reproducción','Missed':'Fallado','New round':'Nueva ronda','Pause':'Pausa','Open':'Abierta','Recording':'Grabación','Untitled':'Sin título','Shared song':'Canción compartida',
+'A song needs at least one chord':'Una canción necesita al menos un acorde','Backing on. Use headphones so the mic only hears you':'Acompañamiento activado. Usa audífonos para que el micrófono solo te oiga a ti',
+'Chart copied — paste it in a text to your band':'Cifrado copiado — pégalo en un mensaje a tu banda','Come back tomorrow to keep your streak.':'Vuelve mañana para mantener tu racha.','Come back tomorrow to start a streak.':'Vuelve mañana para empezar una racha.',
+'Couldn\'t read that file. Try an MP3, M4A or WAV.':'No se pudo leer el archivo. Prueba un MP3, M4A o WAV.','Couldn\'t save on this device':'No se pudo guardar en este dispositivo',
+'Fast hands! Try the next level.':'¡Manos rápidas! Prueba el siguiente nivel.','Great job!':'¡Muy bien!','Hearing sound — let one string ring':'Hay sonido — deja sonar una cuerda','Keep practicing':'Sigue practicando',
+'Link copied — anyone can open it to see the chart':'Enlace copiado — cualquiera puede abrirlo para ver el cifrado','Microphone access is blocked. Allow it in your settings, or analyze a recording below.':'El micrófono está bloqueado. Permítelo en ajustes o analiza una grabación abajo.',
+'Microphone is blocked. Allow it to play this game.':'El micrófono está bloqueado. Permítelo para jugar.','Microphone is blocked. Allow it to use play-along.':'El micrófono está bloqueado. Permítelo para practicar.',
+'Play one string at a time':'Toca una cuerda a la vez','Play some chords first':'Primero toca unos acordes','Play this chord':'Toca este acorde','Playback finished.':'Reproducción terminada.','Playing your file.':'Reproduciendo tu archivo.',
+'Quiet signal · move the phone closer':'Señal baja · acerca el teléfono','Save or add a song first':'Primero guarda o agrega una canción','Saved to My songs':'Guardada en Mis canciones','Select and copy the text below':'Selecciona y copia el texto de abajo',
+'Setlist deleted':'Repertorio eliminado','Sing something':'Canta algo','Song added. Tap ▶ Play along to practice':'Canción agregada. Toca ▶ Practicar para empezar','Song deleted':'Canción eliminada',
+'Tap again to delete':'Toca otra vez para eliminar','Tap ↻ for a new round':'Toca ↻ para otra ronda','Tip: practice switching between two chords slowly, then speed up.':'Consejo: practica cambiar entre dos acordes despacio y luego más rápido.',
+'Tip: turn on Simple chords or slow it down, then practice again.':'Consejo: activa Acordes simples o baja la velocidad y vuelve a practicar.','What you played':'Lo que tocaste','Transposed':'Transportado','Reset':'Restablecer',
+'Group songs for a gig or rehearsal, put them in order, and flip through them on stage.':'Agrupa canciones para un toque o ensayo, ordénalas y pásalas en el escenario.',
+'Perfect! 🎉':'¡Perfecto! 🎉','Great ear!':'¡Buen oído!','Getting there':'Vas bien','Round done':'Ronda terminada','Play it':'Tócalo','Set':'Repertorio',
+'Language':'Idioma','No shape for this one yet.':'Todavía no hay diagrama para este.','No songs match.':'Ninguna canción coincide.','No songs yet':'Aún no hay canciones','No clear chords found.':'No se encontraron acordes claros.',
+'Gig':'Toque','Down a half step':'Bajar medio tono','Up a half step':'Subir medio tono','Sounds':'Suena','Playing file':'Reproduciendo archivo','Choose a file':'Elegir archivo','Type chords like:  C G Am F\n\nOr paste a whole chord sheet from a chords website. Lyrics are skipped, [Verse] labels and x2 repeats work.':'Escribe acordes así:  C G Am F\n\nO pega un cifrado completo de una página de acordes. La letra se ignora; funcionan etiquetas como [Verso] y repeticiones x2.','Song title':'Título de la canción','Standard':'Estándar','Bass':'Bajo','Chromatic':'Cromático'
+};
+const ES_Q={'major':'mayor','minor':'menor','dominant 7th':'séptima dominante','major 7th':'séptima mayor','minor 7th':'menor séptima','diminished':'disminuido','suspended 4th':'cuarta suspendida','suspended 2nd':'segunda suspendida'};
+const ES_P=[
+[/^Key: (.+)$/,(m,a)=>'Tonalidad: '+esT(a)],[/^Relative key: (.+)$/,(m,a)=>'Tonalidad relativa: '+esT(a)],[/^Key change: (.+)$/,(m,a)=>'Cambio de tonalidad: '+esT(a)],
+[/^Chords in (.+)$/,(m,a)=>'Acordes de '+esT(a)],[/^(\d+) chords?$/,(m,a)=>a+(a==='1'?' acorde':' acordes')],[/^(\d+) songs?$/,(m,a)=>a+(a==='1'?' canción':' canciones')],
+[/^(\d+) songs?: (.+)$/,(m,a,b)=>a+(a==='1'?' canción: ':' canciones: ')+b],[/^Chord (\d+) of (\d+)$/,(m,a,b)=>`Acorde ${a} de ${b}`],[/^Song (\d+) of (\d+)$/,(m,a,b)=>`Canción ${a} de ${b}`],
+[/^(\d+) of (\d+)$/,(m,a,b)=>`${a} de ${b}`],[/^next: (.+)$/,(m,a)=>'sigue: '+a],[/^Capo (\d+)$/,(m,a)=>'Cejilla '+a],[/^Capo (\d+), play (.+) shapes$/,(m,a,b)=>`Cejilla ${a}, con posiciones de ${esT(b)}`],
+[/^Play (.+) shapes$/,(m,a)=>'Posiciones de '+esT(a)],[/^sounds in (.+)$/,(m,a)=>'suena en '+esT(a)],[/^Or keep the original shapes and put a capo on fret (\d+)\.$/,(m,a)=>`O deja las posiciones originales y pon la cejilla en el traste ${a}.`],
+[/^(\d+) half steps? (up|down)$/,(m,a,b)=>`${a} ${a==='1'?'semitono':'semitonos'} ${b==='up'?'arriba':'abajo'}`],
+[/^tuned (\d+)¢ (flat|sharp)$/,(m,a,b)=>`afinado ${a}¢ ${b==='flat'?'bajo':'alto'}`],[/^(\d+)¢ (flat|sharp)$/,(m,a,b)=>`${a}¢ ${b==='flat'?'bajo':'alto'}`],[/^(\d+)¢ (flat|sharp) · auto-corrected$/,(m,a,b)=>`${a}¢ ${b==='flat'?'bajo':'alto'} · corregido`],
+[/^Tuning: (.+)$/,(m,a)=>'Afinación: '+esT(a)],[/^Metronome set to (.+)$/,(m,a)=>'Metrónomo en '+a],[/^Analyzing… (\d+%)$/,(m,a)=>'Analizando… '+a],[/^Reading (.+)…$/,(m,a)=>'Leyendo '+a+'…'],
+[/^(.+) shape, fret (\d+)$/,(m,a,b)=>`Forma de ${a}, traste ${b}`],[/^Ukulele, fret (\d+)$/,(m,a)=>`Ukulele, traste ${a}`],[/^Open$/,()=>'Abierta'],
+[/^(\d+) chords? · Key: (.+)$/,(m,a,b)=>`${a} ${a==='1'?'acorde':'acordes'} · Tonalidad: ${esT(b)}`],[/^\+(\d+) more$/,(m,a)=>`+${a} más`],
+[/^(\d+)% · (\d+) of (\d+) chords$/,(m,a,b,c)=>`${a}% · ${b} de ${c} acordes`],[/^best streak (\d+)$/,(m,a)=>'mejor racha '+a],[/^best run (\d+)$/,(m,a)=>'mejor racha '+a],
+[/^(\d+)\/10 (.+)$/,(m,a,b)=>a+'/10 '+esT(b)],[/^try (\w+)$/,(m,a)=>'prueba '+esT(a)],[/^(\d+) days? in a row$/,(m,a)=>`${a} ${a==='1'?'día':'días'} seguidos`],
+[/^🔥 (\d+) days in a row\. See you tomorrow!$/,(m,a)=>`🔥 ${a} días seguidos. ¡Nos vemos mañana!`],
+[/^(.+) in (.+) major$/,(m,a,b)=>`${a} en ${esT(b+' major')}`],[/^Play ×(\d+)$/,(m,a)=>'Tocar ×'+a],[/^looping (.+)$/,(m,a)=>'repitiendo '+a],[/^streak (\d+)$/,(m,a)=>'racha '+a],
+[/^(\d+)\/10 · avg (.+) · fastest (.+)$/,(m,a,b,c)=>`${a}/10 · promedio ${b} · más rápido ${c}`],[/^avg$/,()=>'prom.'],[/^Setlist · (.+)$/,(m,a)=>'Repertorio · '+a],[/^Song · (.+)$/,(m,a)=>'Canción · '+a],
+[/^Slash chord: let (.+) ring as the lowest note \(or have the bass play it\)\.$/,(m,a)=>`Acorde con bajo: deja sonar ${a} como nota más grave (o que la toque el bajo).`],
+[/^Slash chord: the bass player covers (.+)\.$/,(m,a)=>`Acorde con bajo: el bajista toca ${a}.`],[/^(.+) in the bass$/,(m,a)=>a+' en el bajo'],
+[/^Recording · (.+)$/,(m,a)=>'Grabación · '+a],[/^(\d+) BPM$/,(m,a)=>a+' BPM'],
+[/^(.+) (major|minor)$/,(m,a,b)=>esT(a)+' '+(b==='major'?'mayor':'menor')]
+];
+function esT(t){if(!t)return t;const lead=t.match(/^\s*/)[0],trail=t.match(/\s*$/)[0],core=t.trim();if(!core)return t;
+if(ES[core]!=null)return lead+ES[core]+trail;if(ES_Q[core])return lead+ES_Q[core]+trail;
+if(core.includes(' · ')){const parts=core.split(' · '),out=parts.map(p=>esT(p));if(out.some((x,i)=>x!==parts[i]))return lead+out.join(' · ')+trail}
+for(const [re,f] of ES_P){const m=core.match(re);if(m){const r=f(...m);if(r!==core)return lead+r+trail}}
+const qm=core.match(/^(.+) (major|minor|dominant 7th|major 7th|minor 7th|diminished|suspended 4th|suspended 2nd)$/);if(qm)return lead+qm[1]+' '+ES_Q[qm[2]]+trail;
+return t}
+
+const ESX='script,style,textarea,input,option,.sn,.setRow b,.svItem .t b,#paTitle,#svPick span,#snName,#cvTitle,#svTitle';
+function esAttrs(root){if(LANG!=='es')return;const els=[...(root||document).querySelectorAll('[placeholder],[aria-label],[title]')];if(root&&root.getAttribute)els.push(root);els.forEach(e=>['placeholder','aria-label','title'].forEach(a=>{const v=e.getAttribute(a);if(v){const t=esT(v);if(t!==v)e.setAttribute(a,t)}}));document.querySelectorAll('option').forEach(o=>{const t=esT(o.textContent);if(t!==o.textContent)o.textContent=t})}
+function xlNode(n){if(n.nodeType===3){const pe=n.parentElement;if(!pe)return;if(LANG==='es'&&!pe.closest(ESX)){const tv=esT(n.data);if(tv!==n.data){n.data=tv;return}}if(pe.closest('.nox,script,style,textarea,input,option'))return;const v=n.data,w=xlText(v,SPELL,!!pe.closest('.nospell'));if(w!==v)n.data=w}else if(n.nodeType===1&&!n.closest('.nox,script,style')){const it=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let x;const a=[];while(x=it.nextNode())a.push(x);a.forEach(xlNode)}}
 function xlAll(){xlNode(document.body);if(typeof refreshBig==='function')refreshBig();[...$('tuning').options].forEach(o=>o.textContent=SET.names==='solfege'?solfText(o.textContent):o.textContent)}
 function setSpell(k){const m=spellFor(k);if(m!==SPELL){SPELL=m;xlAll()}}
-new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')xlNode(m.target);else m.addedNodes.forEach(xlNode)}}).observe(document.body,{subtree:true,childList:true,characterData:true});
+new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')xlNode(m.target);else m.addedNodes.forEach(x=>{xlNode(x);if(LANG==='es'&&x.nodeType===1)esAttrs(x)})}}).observe(document.body,{subtree:true,childList:true,characterData:true});
 function solfOn(){xlAll()}
 xlAll();
 
