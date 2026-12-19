@@ -284,11 +284,19 @@ body[data-tab=songs] .dock,body[data-tab=tools] .dock{display:none}
 #paTitle{font:600 16px "Inter Tight",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .paTrack{height:2px;background:var(--line);margin:6px 0 8px}#paBar{height:100%;width:0;background:var(--ink);transition:width .25s}
 #paPos{font-size:12px;color:var(--mute)}
-.paMid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:360px}
-#paNow{font:700 clamp(110px,38vw,180px)/1 "Inter Tight",sans-serif;letter-spacing:-.05em;color:var(--ink)!important;background:none!important;cursor:pointer}
+.paMid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:300px}
+.paCtl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px}
+.paSpd{display:flex;align-items:center;background:var(--s2);border-radius:9px}.paSpd button{width:34px;height:32px;font-size:16px;color:var(--ink2)}.paSpd span{font:600 12px Inter,sans-serif;min-width:42px;text-align:center;font-variant-numeric:tabular-nums}
+.paCtl2{display:flex;gap:8px;margin-top:8px}
+.tog{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--mute)}.tog[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#paTimerTrack{width:min(70%,260px);height:3px;border-radius:2px;background:var(--line);margin:14px 0 0;overflow:hidden}#paTimer{display:block;height:100%;width:100%;background:var(--ink)}
+#paStat.miss{color:var(--acc)}
+#paShape{margin-top:14px;min-height:0}#paShape svg{width:120px;height:auto;color:var(--mute)}
+#paFoot.three{grid-template-columns:1fr 1fr 1fr}
+#paNow{font:700 clamp(90px,30vw,150px)/1 "Inter Tight",sans-serif;letter-spacing:-.05em;color:var(--ink)!important;background:none!important;cursor:pointer}
 #paView.fin #paNow{font-size:80px}
 #paStat{font-size:17px;color:var(--mute);margin-top:12px;font-weight:500}#paStat.ok{color:var(--good)}
-#paNext{display:flex;gap:8px;justify-content:center;margin-top:30px}#paNext .chip{min-width:70px}
+#paNext{display:flex;gap:8px;justify-content:center;margin-top:14px}#paNext .chip{min-width:70px}
 #paMic{font-size:12px;color:var(--mute);text-align:center;margin:10px 0}
 #paFoot,.paFin{display:grid;grid-template-columns:1fr 1fr;gap:8px}.paFin{grid-template-columns:1fr}
 #sheet{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,0);transition:background .2s;display:flex;align-items:flex-end;justify-content:center}
@@ -336,10 +344,12 @@ body[data-tab=songs] .dock,body[data-tab=tools] .dock{display:none}
 <div id="paView" class="ov" hidden role="dialog" aria-modal="true" aria-label="Play along"><div class="wrap">
 <div class="ovTop"><span id="paTitle" class="nox"></span><button class="x" id="paClose" aria-label="Close play-along">✕</button></div>
 <div class="paTrack"><div id="paBar"></div></div><div id="paPos"></div>
-<div class="paMid"><div id="paNow" class="nox" role="button" aria-label="Show how to play this chord"></div><div id="paStat">Play it</div><div id="paNext"></div></div>
+<div class="paCtl"><div class="mini" id="paMode"><button data-v="wait">Wait for me</button><button data-v="time">In time</button></div><div class="paSpd" id="paSpdBox"><button id="paSlow" aria-label="Slower">−</button><span id="paSpd">100%</span><button id="paFast" aria-label="Faster">+</button></div></div>
+<div class="paCtl2"><button class="tog" id="paSimple" aria-pressed="false">Simple chords</button><button class="tog" id="paLoop" aria-pressed="false">Loop section</button></div>
+<div class="paMid"><div id="paNow" class="nox" role="button" aria-label="Show how to play this chord"></div><div id="paTimerTrack"><i id="paTimer"></i></div><div id="paStat">Play it</div><div id="paShape"></div><div id="paNext"></div></div>
 <p id="paMic"></p>
-<div id="paFoot"><button class="btn2" id="paBack">Back</button><button class="btn2" id="paSkip">Skip</button></div>
-<div class="paFin"><button class="btn2 pri" id="paAgain" hidden>Play again</button></div>
+<div id="paFoot"><button class="btn2" id="paBack">Back</button><button class="btn2 pri" id="paGo" hidden>Start</button><button class="btn2" id="paSkip">Skip</button></div>
+<div class="paFin"><button class="btn2 pri" id="paAgain" hidden>Practice again</button></div>
 </div></div>
 
 <div id="sheet" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="shName">
@@ -737,25 +747,55 @@ const ch=new Float64Array(12);ch[pc]=1;return{ch,bass:-1,bw:0}}
 setInst(inst);
 
 /* ===== play-along ===== */
-let pa=null;
+let pa=null,paRaf=0,paLastT=0,paCountT=[];
+const PAS={mode:'wait',speed:1,simple:false};try{Object.assign(PAS,JSON.parse(localStorage.getItem('kf.pa')||'{}'))}catch(e){}
+function paSave(){try{localStorage.setItem('kf.pa',JSON.stringify(PAS))}catch(e){}}
 function paBase(n){return base(n)}
-function paOpen(){const names=openSong.chords.map(c=>shiftName(c.n,chartShift));if(!names.length)return;pa={seq:names,i:0,hits:0,skips:0,done:false,title:openSong.title};
-$('paTitle').textContent=openSong.title;$('paView').hidden=false;requestAnimationFrame(()=>$('paView').classList.add('open'));paDraw();
-startMic().then(ok=>{if(ok){setMode('chords');$('paMic').textContent='Listening — play the chord shown'}else $('paMic').textContent='Microphone is blocked. Allow it to use play-along.'})}
+function simplifyName(n){const p=parseChord(n);if(!p)return n;const q=p.t.q;return NOTES[p.t.root]+(q==='m'||q==='m7'?'m':q==='dim'?'dim':'')}
+function paBuild(){const raw=openSong.chords.map(c=>({n:shiftName(c.n,chartShift),d:Math.max(.3,+c.d||2)}));const out=[];
+for(const it of raw){if(it.d<.5&&out.length){out[out.length-1].d+=it.d;continue}out.push({...it})}
+if(PAS.simple)out.forEach(it=>it.n=simplifyName(it.n));const m=[];for(const it of out){const L=m[m.length-1];if(L&&L.n===it.n)L.d+=it.d;else m.push({...it})}return m}
+function paRanges(items){const names=items.map(x=>x.n),r=[];let pos=0;for(const sec of sections(names)){for(let k=0;k<sec.x;k++){r.push([pos,pos+sec.c.length-1]);pos+=sec.c.length}}return r}
+function paOpen(){if(!openSong||!openSong.chords.length)return;pa={items:paBuild(),i:0,hits:0,misses:0,streak:0,best:0,done:false,playing:false,t:0,hitCur:false,loop:null};
+$('paTitle').textContent=openSong.title;$('paView').hidden=false;requestAnimationFrame(()=>$('paView').classList.add('open'));paSync();paDraw();
+startMic().then(ok=>{if(ok){setMode('chords');$('paMic').textContent=PAS.mode==='time'?'Listening · tap Start when ready':'Listening · play the chord shown'}else $('paMic').textContent='Microphone is blocked. Allow it to use play-along.'})}
+function paSync(){$('paMode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===PAS.mode)));$('paSpdBox').hidden=PAS.mode!=='time';$('paSpd').textContent=Math.round(PAS.speed*100)+'%';
+$('paSimple').setAttribute('aria-pressed',String(PAS.simple));$('paLoop').setAttribute('aria-pressed',String(!!(pa&&pa.loop)));$('paGo').hidden=PAS.mode!=='time';$('paGo').textContent=pa&&pa.playing?'Pause':'Start';$('paTimerTrack').style.visibility=PAS.mode==='time'?'visible':'hidden';$('paFoot').classList.toggle('three',PAS.mode==='time')}
+function paShapeSVG(name){const p=parseChord(name);if(!p)return'';let v;if(SET.diag==='uke')v=findVoicings(UKE,p.t)[0];else{const vs=voicings(p.t);v=(p.bass>=0?slashVoicings(vs,p.bass,name)[0]:null)||vs[0]}return v?guitarSVG(v,p.t):''}
 function paDraw(flash){const p=pa;if(!p)return;const v=$('paView');
-if(p.done){v.classList.add('fin');$('paNow').textContent='🎉';delete $('paNow').dataset.raw;$('paNow').style.fontSize='';$('paNow').style.backgroundImage='';$('paStat').textContent=`Song complete · ${p.hits} of ${p.seq.length} played${p.skips?` · ${p.skips} skipped`:''}`;$('paNext').innerHTML='';$('paBar').style.width='100%';$('paPos').textContent='';$('paFoot').hidden=true;$('paAgain').hidden=false;return}
+if(p.done){v.classList.add('fin');paStop();const tot=p.hits+p.misses,acc=tot?Math.round(100*p.hits/tot):0;$('paNow').textContent=acc>=80?'🎉':acc>=50?'👍':'💪';delete $('paNow').dataset.raw;$('paNow').style.fontSize='';
+$('paStat').textContent=`${acc}% · ${p.hits} of ${tot} chords${p.best>1?` · best streak ${p.best}`:''}`;$('paStat').classList.remove('ok','miss');$('paTimerTrack').style.visibility='hidden';$('paMic').textContent=acc>=80?'Great job!':'Tip: turn on Simple chords or slow it down, then practice again.';$('paNext').innerHTML='';$('paShape').innerHTML='';$('paBar').style.width='100%';$('paPos').textContent='Done';$('paFoot').hidden=true;$('paAgain').hidden=false;$('paTimer').style.width='0';return}
 v.classList.remove('fin');$('paFoot').hidden=false;$('paAgain').hidden=true;
-const cur=p.seq[p.i],pc=parseChord(cur);setBig($('paNow'),cur,bigW.paNow());$('paNow').style.backgroundImage=pc?`linear-gradient(110deg,${pc.t.iv.map(i=>col(pc.t.root+i)).join(',')})`:'';$('paNow').dataset.chord=cur;
-$('paPos').textContent=`Chord ${p.i+1} of ${p.seq.length}`;$('paBar').style.width=(p.i/p.seq.length*100)+'%';
-$('paStat').textContent=flash?'✓ Nice':'Play it';$('paStat').classList.toggle('ok',!!flash);
-$('paNext').innerHTML=p.seq.slice(p.i+1,p.i+4).map((n,k)=>`<button class="chip" data-chord="${n}" style="--h:${hue(rootOf(n))};opacity:${1-k*.25}">${n}<small>${k===0?'next':''}</small></button>`).join('')||'<span class="lbl">Last chord</span>';
-v.style.setProperty('--kh',hue(rootOf(cur)))}
-function paAdvance(hit){const p=pa;if(!p||p.done)return;if(hit)p.hits++;else p.skips++;p.i++;if(p.i>=p.seq.length){p.done=true;p.i=p.seq.length-1}paDraw(hit)}
-function paOnChord(name){const p=pa;if(!p||p.done)return;const b=paBase(name);if(b===paBase(p.seq[p.i]))paAdvance(true);else if(p.seq[p.i+1]&&b===paBase(p.seq[p.i+1])){p.skips++;p.i++;paAdvance(true)}}
-function paClose(){pa=null;const v=$('paView');v.classList.remove('open');setTimeout(()=>v.hidden=true,220)}
+const it=p.items[p.i],cur=it.n;setBig($('paNow'),cur,bigW.paNow());$('paNow').dataset.chord=cur;
+$('paPos').textContent=`Chord ${p.i+1} of ${p.items.length}`+(p.loop?` · looping ${p.loop[0]+1}–${p.loop[1]+1}`:'')+(PAS.mode==='time'&&p.streak>1?` · streak ${p.streak}`:'');$('paBar').style.width=(p.i/p.items.length*100)+'%';
+if(!paCountT.length){$('paStat').textContent=flash===true?'✓ Nice':flash===false?'Missed':PAS.mode==='time'&&!p.playing?'Tap Start':'Play it';$('paStat').classList.toggle('ok',flash===true);$('paStat').classList.toggle('miss',flash===false)}
+$('paShape').innerHTML=paShapeSVG(cur);
+const nx=[];for(let k=1;k<=3;k++){let j=p.i+k;if(p.loop&&j>p.loop[1])j=p.loop[0]+(j-p.loop[1]-1);if(j<p.items.length)nx.push(p.items[j].n)}
+$('paNext').innerHTML=nx.map((n,k)=>`<button class="chip" data-chord="${n}" style="opacity:${1-k*.25}">${n}<small>${k===0?'next':''}</small></button>`).join('')||'<span class="lbl">Last chord</span>'}
+function paAdvance(hit){const p=pa;if(!p||p.done)return;if(hit){p.hits++;p.streak++;p.best=Math.max(p.best,p.streak)}else{p.misses++;p.streak=0}
+p.i++;if(p.loop&&p.i>p.loop[1])p.i=p.loop[0];if(p.i>=p.items.length){p.done=true;p.i=p.items.length-1}p.t=0;p.hitCur=PAS.mode==='time'&&!!p.lastName&&paBase(p.lastName)===paBase(p.items[p.i].n)&&performance.now()-p.lastT<800;paDraw(hit)}
+function paOnChord(name){const p=pa;if(!p||p.done)return;const b=paBase(name);p.lastName=name;p.lastT=performance.now();
+if(PAS.mode==='time'){if(!p.playing)return;if(b===paBase(p.items[p.i].n)&&!p.hitCur){p.hitCur=true;$('paStat').textContent='✓ Nice';$('paStat').classList.add('ok');$('paStat').classList.remove('miss')}return}
+if(b===paBase(p.items[p.i].n))paAdvance(true);else{let j=p.i+1;if(p.loop&&j>p.loop[1])j=p.loop[0];if(p.items[j]&&b===paBase(p.items[j].n)){p.misses++;p.streak=0;p.i=j-1;if(p.loop&&p.i<p.loop[0])p.i=p.loop[1];paAdvance(true)}}}
+/* in-time mode */
+function paBeatMs(){return 60000/((openSong.bpm||90)*PAS.speed)}
+function paStart(){const p=pa;if(!p||p.done)return;ensureCtx();ctx.resume().catch(()=>{});const ms=paBeatMs();paCountT.forEach(clearTimeout);paCountT=[];
+for(let k=0;k<4;k++)paCountT.push(setTimeout(()=>{try{metClick(ctx.currentTime+.01,k===0)}catch(e){}$('paStat').textContent=String(4-k);$('paStat').classList.remove('ok','miss')},k*ms));
+paCountT.push(setTimeout(()=>{paCountT=[];p.playing=true;$('paMic').textContent='Listening · play each chord on time';p.t=0;p.hitCur=!!p.lastName&&paBase(p.lastName)===paBase(p.items[p.i].n)&&performance.now()-p.lastT<1500;paLastT=performance.now();paSync();paDraw();paTick()},4*ms));$('paGo').textContent='…'}
+function paStop(){if(pa){pa.playing=false;if(!pa.done&&PAS.mode==='time')$('paMic').textContent='Paused · tap Start to continue'}paCountT.forEach(clearTimeout);paCountT=[];cancelAnimationFrame(paRaf);if(pa&&!pa.done)paSync()}
+function paTick(){const p=pa;if(!p||!p.playing||p.done)return;const now=performance.now();p.t+=(now-paLastT)/1000*PAS.speed;paLastT=now;const it=p.items[p.i];
+$('paTimer').style.width=Math.max(0,100*(1-p.t/it.d))+'%';if(p.t>=it.d){paAdvance(p.hitCur)}paRaf=requestAnimationFrame(paTick)}
+function paClose(){paStop();pa=null;const v=$('paView');v.classList.remove('open');setTimeout(()=>v.hidden=true,220)}
 $('cvPlay').addEventListener('click',paOpen);$('paClose').addEventListener('click',paClose);
-$('paSkip').addEventListener('click',()=>paAdvance(false));$('paBack').addEventListener('click',()=>{if(pa&&pa.i>0){pa.i--;paDraw()}});
-$('paAgain').addEventListener('click',()=>{if(pa){pa.i=0;pa.hits=0;pa.skips=0;pa.done=false;paDraw()}});
+$('paSkip').addEventListener('click',()=>{if(!pa)return;if(PAS.mode==='time'&&pa.playing){pa.misses++;pa.streak=0;pa.i++;if(pa.loop&&pa.i>pa.loop[1])pa.i=pa.loop[0];if(pa.i>=pa.items.length){pa.done=true;pa.i=pa.items.length-1}pa.t=0;pa.hitCur=false;paDraw()}else paAdvance(false)});
+$('paBack').addEventListener('click',()=>{if(pa&&pa.i>0){pa.i--;pa.t=0;pa.hitCur=false;paDraw()}});
+$('paGo').addEventListener('click',()=>{if(!pa)return;if(pa.playing||paCountT.length){paStop();paDraw()}else paStart()});
+$('paAgain').addEventListener('click',()=>{if(!pa)return;$('paMic').textContent=PAS.mode==='time'?'Listening · tap Start when ready':'Listening · play the chord shown';Object.assign(pa,{i:pa.loop?pa.loop[0]:0,hits:0,misses:0,streak:0,best:0,done:false,t:0,hitCur:false,playing:false});paSync();paDraw()});
+$('paMode').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b||!pa)return;paStop();PAS.mode=b.dataset.v;paSave();paSync();paDraw();$('paMic').textContent=PAS.mode==='time'?'Listening · tap Start when ready':'Listening · play the chord shown'});
+$('paSlow').addEventListener('click',()=>{PAS.speed=Math.max(.5,Math.round((PAS.speed-.1)*10)/10);paSave();paSync()});
+$('paFast').addEventListener('click',()=>{PAS.speed=Math.min(1.5,Math.round((PAS.speed+.1)*10)/10);paSave();paSync()});
+$('paSimple').addEventListener('click',()=>{if(!pa)return;const frac=pa.i/Math.max(1,pa.items.length);PAS.simple=!PAS.simple;paSave();pa.items=paBuild();pa.i=Math.min(pa.items.length-1,Math.round(frac*pa.items.length));pa.loop=null;pa.t=0;paSync();paDraw()});
+$('paLoop').addEventListener('click',()=>{if(!pa)return;if(pa.loop)pa.loop=null;else{const r=paRanges(pa.items).find(([a,b])=>pa.i>=a&&pa.i<=b);pa.loop=r&&r[1]>r[0]?r:[pa.i,Math.min(pa.items.length-1,pa.i+3)]}paSync();paDraw()});
 
 {const sh=readShared();if(sh)setTimeout(()=>openChart(sh),300)}
 
