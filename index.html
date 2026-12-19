@@ -837,7 +837,7 @@ $('play').hidden=false;$('play').textContent='▶ Play with readout';$('saveFile
 function markTl(t){[...$('tl').children].forEach(c=>{const s=segs[+c.dataset.i];const on=!!s&&t>=s.start&&t<s.end;if(on&&!c.classList.contains('on'))c.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});c.classList.toggle('on',on)})}
 function stopPlayer(){if(player){try{player.stop()}catch(e){}player.disconnect();player=null;running=false;$('play').textContent='▶ Play with readout';setLive(false,'Mic off')}}
 $('play').addEventListener('click',async()=>{if(player){stopPlayer();setStatus('Stopped.');return}if(!decoded)return;
-stopMic();ensureCtx();await ctx.resume();resetRead();player=ctx.createBufferSource();player.buffer=decoded;player.connect(an);if(tap)player.connect(tap);player.connect(ctx.destination);player.onended=()=>{if(player){player=null;running=false;$('play').textContent='▶ Play with readout';setLive(false,'Mic off');setStatus('Playback finished.')}};
+stopMic();ensureCtx();await ctx.resume();resetRead();player=ctx.createBufferSource();player.buffer=decoded;player.connect(an);if(tap)player.connect(tap);player.connect(outNode());player.onended=()=>{if(player){player=null;running=false;$('play').textContent='▶ Play with readout';setLive(false,'Mic off');setStatus('Playback finished.')}};
 sessLog=[];sessEnd=0;sessKeys=[];playStart=ctx.currentTime;player.start();running=true;last=0;$('play').textContent='■ Stop playback';setLive(true,'Playing file');setStatus('Playing your file.');loop()});
 
 drawRing(tr.sm);
@@ -1011,7 +1011,13 @@ const s=makeSong(impChords.map(n=>({n,d})),keyOfNames(impChords),0,title);if(ok)
 /* ===== synth: hear chords ===== */
 const SYN={snd:'guitar'};try{SYN.snd=localStorage.getItem('kf.snd')||(SET.inst==='piano'?'piano':'guitar')}catch(e){}
 let synOut=null;
-function synBus(){ensureCtx();if(!synOut){const comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;synOut=ctx.createGain();synOut.gain.value=.55;synOut.connect(comp);comp.connect(ctx.destination)}return synOut}
+let iosOut=null,iosEl=null;
+function outNode(){if(!IOS||!ctx.createMediaStreamDestination)return ctx.destination;if(iosOut&&iosOut.context===ctx)return iosOut;
+try{const d=ctx.createMediaStreamDestination(),g=ctx.createGain();g.connect(d);const el=iosEl||new Audio();el.setAttribute('playsinline','');el.autoplay=true;el.srcObject=d.stream;iosEl=el;iosOut=g;
+const fail=()=>{try{g.connect(ctx.destination)}catch(e){}const retry=()=>{const p2=el.play();if(p2&&p2.then)p2.then(()=>{try{g.disconnect(ctx.destination)}catch(e){}}).catch(()=>{})};document.addEventListener('touchend',retry,{once:true});document.addEventListener('click',retry,{once:true})};
+const p=el.play();if(p&&p.catch)p.catch(fail);return g}catch(e){return ctx.destination}}
+document.addEventListener('visibilitychange',()=>{if(!iosEl)return;try{if(document.hidden)iosEl.pause();else{const p=iosEl.play();if(p&&p.catch)p.catch(()=>{})}}catch(e){}});
+function synBus(){ensureCtx();if(!synOut){const comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;synOut=ctx.createGain();synOut.gain.value=.55;synOut.connect(comp);comp.connect(outNode())}return synOut}
 function voicing(name){const p=parseChord(name);if(!p)return[];const r=p.t.root,b=p.bass>=0?p.bass:r;const bass=40+((b-4+12)%12);const out=[bass];
 const tones=p.t.iv.map(i=>(r+i)%12);let lo=52;for(const pc of tones){let m=lo+((pc-lo)%12+12)%12;out.push(m)}
 const top=out.slice(1).sort((a,b)=>a-b);if(top.length<4)top.push(top[0]+12);if(p.t.iv.length===3)out.push(bass+7+((r-b+12)%12===0?0:0));return [out[0],...top].filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>a-b)}
@@ -1450,7 +1456,7 @@ $('mGo').onclick=()=>met.on?metStop():metStart();metUI()}
 function metUI(){if(!$('mBpm'))return;$('mBpm').textContent=met.bpm;$('mRange').value=met.bpm;$('mBeats').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.b===met.beats)));
 $('mDots').innerHTML=Array.from({length:met.beats},(_,i)=>`<i class="${i===0?'acc':''}"></i>`).join('');$('mGo').textContent=met.on?'Stop':'Start'}
 function setBpm(b){met.bpm=Math.max(40,Math.min(220,Math.round(b)));metSave();if($('mBpm')){$('mBpm').textContent=met.bpm;$('mRange').value=met.bpm}}
-function metClick(t,acc){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=acc?1600:1050;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(acc?.6:.4,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.06)}
+function metClick(t,acc){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=acc?1600:1050;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(acc?.6:.4,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g);g.connect(outNode());o.start(t);o.stop(t+.06)}
 function metTick(){while(met.next<ctx.currentTime+.12){const b=met.beat,t=met.next;metClick(t,b===0);const delay=Math.max(0,(t-ctx.currentTime)*1000);setTimeout(()=>{const d=$('mDots');if(!d)return;[...d.children].forEach((x,i)=>x.classList.toggle('on',i===b))},delay);met.beat=(b+1)%met.beats;met.next+=60/met.bpm}}
 async function metStart(){ensureCtx();unlockOut();try{await ctx.resume()}catch(e){}met.on=true;wakeOn();met.beat=0;met.next=ctx.currentTime+.06;met.timer=setInterval(metTick,25);metTick();metUI()}
 function metStop(){met.on=false;if(!stream)wakeOff();clearInterval(met.timer);metUI();const d=$('mDots');if(d)[...d.children].forEach(x=>x.classList.remove('on'))}
