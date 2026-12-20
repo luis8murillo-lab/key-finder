@@ -234,7 +234,7 @@ body[data-tab=listen] [data-page=listen],body[data-tab=tuner] [data-page=tuner],
 .tpk{text-align:center;margin:12px 0 4px;color:var(--mute);font-size:14px}.tpk b{color:var(--ink)!important}
 .lbl2{font-size:12px;color:var(--mute);margin:16px 0 6px}
 #toolBody .btn2{margin-top:12px}
-[data-page=tools] .seg{grid-template-columns:repeat(4,1fr)}
+[data-page=tools] .seg{grid-template-columns:.95fr .85fr 1.15fr 1.2fr .75fr}[data-page=tools] .seg button{font-size:13px;padding:0 2px;white-space:nowrap}
 .earTop{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.earTop .mini{flex:1;display:grid!important;grid-template-columns:1.1fr 1fr .85fr 1fr;width:100%}.earTop .mini button{padding-left:2px;padding-right:2px;white-space:nowrap;font-size:13px}.earTop .mini button{width:100%}
 .earLv{display:flex;gap:6px;margin:10px 0 14px}.earLv button{flex:1;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--s1);color:var(--ink);font:600 13px -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif}.earLv button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .earCard{border:1px solid var(--line);border-radius:22px;padding:18px;text-align:center;background:var(--s1)}
@@ -257,7 +257,7 @@ body[data-tab=listen] [data-page=listen],body[data-tab=tuner] [data-page=tuner],
 </style>
 <section class="wrap" data-page="tools">
 <h1 class="ptitle">Tools</h1>
-<div class="seg" role="group" aria-label="Tool"><button data-tool="capo" aria-pressed="true">Capo</button><button data-tool="transpose" aria-pressed="false">Transpose</button><button data-tool="metro" aria-pressed="false">Metronome</button><button data-tool="ear" aria-pressed="false">Ear</button></div>
+<div class="seg" role="group" aria-label="Tool"><button data-tool="chords" aria-pressed="true">Chords</button><button data-tool="capo" aria-pressed="false">Capo</button><button data-tool="transpose" aria-pressed="false" id="toolTp">Transpose</button><button data-tool="metro" aria-pressed="false">Metronome</button><button data-tool="ear" aria-pressed="false">Ear</button></div>
 <div id="toolBody"></div>
 </section>
 </main>
@@ -442,7 +442,7 @@ body[data-tab=songs] .dock,body[data-tab=tools] .dock{display:none}
 
 <div id="sheet" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="shName">
 <div class="grab"></div>
-<div class="shTop"><div><div id="shName" class="nox"></div><div id="shFull"></div></div><button class="x" id="shClose" aria-label="Close">✕</button></div>
+<div class="shTop"><div><div id="shName" class="nox"></div><div id="shFull"></div></div><div class="shBtns"><button class="x" id="shHear" aria-label="Hear it">▶</button><button class="x" id="shClose" aria-label="Close">✕</button></div></div>
 <div id="shNotes"></div>
 <div class="gwrap"><div id="shGtr"></div><div class="vnav"><button id="shPrev" aria-label="Previous shape">‹</button><span id="shVoice"></span><button id="shNext" aria-label="Next shape">›</button></div><p id="shBass"></p></div>
 <div class="plbl">Piano</div><div id="shPiano"></div>
@@ -624,6 +624,21 @@ body[data-tab=songs] .brand,body[data-tab=tools] .brand{visibility:hidden}
 .piBtns.one{grid-template-columns:1fr}
 .chgCard.hit #chgN{animation:chgPop .25s ease}@keyframes chgPop{40%{transform:scale(1.18);color:#34c759}}
 @media (prefers-reduced-motion:reduce){.chgCard.hit #chgN{animation:none}}
+
+.shBtns{display:flex;gap:8px}
+.lkCard{background:var(--s1);border-radius:16px;padding:16px;margin-bottom:6px}
+.lkTop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#lkName{font:700 56px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.04em;color:var(--ink)}
+.lkNotes{display:flex;gap:6px;margin-top:8px}.lkNotes span{background:var(--fill);border-radius:7px;padding:4px 9px;font-weight:600;font-size:14px}
+.lkPlay{width:52px;height:52px;border-radius:50%;border:0;background:var(--blue);color:#fff;font-size:20px;flex:none}
+.lkShape{display:flex;flex-direction:column;align-items:center;width:100%;border:0;background:none;color:var(--blue);font-size:14px;font-weight:600;padding:6px 0 0}.lkShape svg{max-height:150px;width:auto}
+.lkPiano{margin-top:8px}.lkPiano svg{width:100%;height:auto}
+.lkLbl{font-size:13px;color:var(--mute);margin:16px 4px 6px}
+.lkGrid{display:grid;gap:6px}.lkGrid.r6{grid-template-columns:repeat(6,1fr)}.lkGrid.r4{grid-template-columns:repeat(4,1fr)}.lkGrid.r7{grid-template-columns:repeat(6,1fr)}
+.lkGrid button{min-height:40px;border:0;border-radius:10px;background:var(--s1);color:var(--ink);font-weight:600;font-size:15px;padding:0 2px;white-space:nowrap}
+.lkGrid.r4 button,.lkGrid.r7 button{font-size:14px}
+.lkGrid button[aria-pressed="true"]{background:var(--blue);color:#fff}
+.lkKeys{display:flex;flex-wrap:wrap;gap:6px}.lkKeys span{background:var(--s1);border-radius:10px;padding:7px 11px;display:flex;gap:7px;align-items:baseline}.lkKeys b{font-weight:600;font-size:14px}.lkKeys small{color:var(--mute);font-size:12px}
 </style>
 <script>
 {
@@ -919,19 +934,19 @@ $('shBass').textContent=sheetC.bass>=0?(SET.diag==='uke'?`Slash chord: the bass 
 function closeSheet(){const sh=$('sheet');sh.classList.remove('open');setTimeout(()=>sh.hidden=true,220)}
 $('shPrev').addEventListener('click',()=>{if(sheetI>0){sheetI--;drawVoicing()}});
 $('shNext').addEventListener('click',()=>{if(sheetI<sheetV.length-1){sheetI++;drawVoicing()}});
-$('shClose').addEventListener('click',closeSheet);$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+$('shClose').addEventListener('click',closeSheet);$('shHear').addEventListener('click',()=>{const n=$('shName').dataset.raw;if(n)playChord(n)});$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closeSheet()});
 document.addEventListener('click',e=>{const c=e.target.closest('[data-chord]');if(c)openSheet(c.dataset.chord)});
 $('chord').addEventListener('click',()=>{if(tr.shown)openSheet(tr.shown)});
 
 /* ===== tools: capo + transpose ===== */
-let tool='capo',semis=0;
+let tool='chords',semis=0;
 const EASY={major:[0,7,2,9,4],minor:[9,4,2]};
 function chip(name,small,on){const h=hue(rootOf(name));return`<button class="chip" data-chord="${name}" style="--h:${h}">${name}${small?`<small>${small}</small>`:''}</button>`}
 function shiftName(name,n){const p=parseChord(name);if(!p)return name;const r=(p.t.root+n+120)%12;return NOTES[r]+p.t.q+(p.bass>=0?'/'+NOTES[(p.bass+n+120)%12]:'')}
 function progression(){const seq=[];for(const h of [...hist].reverse()){if(seq[seq.length-1]!==h)seq.push(h)}return seq.slice(-8)}
 function renderTools(){if(tool!=='ear'&&chg&&chg.on)chgEnd(false);document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===tool)));const box=$('toolBody'),k=tr.key;
-if(tool==='metro'){if(box.dataset.built!=='metro')buildMetro();return}if(tool==='ear'){if(box.dataset.built!=='ear')buildEar();return}box.dataset.built='';
+if(tool==='metro'){if(box.dataset.built!=='metro')buildMetro();return}if(tool==='ear'){if(box.dataset.built!=='ear')buildEar();return}if(tool==='chords'){if(box.dataset.built!=='chords')buildLook();return}box.dataset.built='';
 if(tool==='capo'){if(!k){box.innerHTML='<div class="empty">Play a bit so I can find the key, then I\'ll show the easiest capo spots.</div>';return}
 const opts=EASY[k.mode].map(s=>({s,c:(k.r-s+12)%12})).filter(o=>o.c<=7).sort((a,b)=>a.c-b.c).slice(0,3);
 box.innerHTML=opts.map(o=>{const pick=k.mode==='major'?[0,3,4,5]:[0,3,4,5];const ch=pick.map(i=>{const [iv,q,rn]=DIA[k.mode][i];return chip(NOTES[(o.s+iv)%12]+q,rn)}).join('');
@@ -1140,6 +1155,34 @@ $('toolBody').querySelectorAll('.earStats span')[1].innerHTML=`Best <b>${EAR.bes
 
 
 
+
+/* ===== Chord lookup ===== */
+function playChord(n){if(stream&&!pa&&!(pi&&pi.on)&&!(chg&&chg.on))stopMic();ensureCtx();unlockOut();ctx.resume().catch(()=>{});const t=ctx.currentTime+.05;strum(n,t,true,1.8);const v=SYN.snd==='piano'?[]:voicing(n);v.slice(0).forEach((m,j)=>synNote(m,t+1.2+j*.2,.06,1.1))}
+var LK=(()=>{let d={};try{d=JSON.parse(localStorage.getItem('kf.lk')||'{}')}catch(e){}return Object.assign({r:0,q:'',b:-1},d)})();
+function lkSave(){try{localStorage.setItem('kf.lk',JSON.stringify(LK))}catch(e){}}
+var LK_Q=[['','Major'],['m','Minor'],['7','7'],['maj7','Maj 7'],['m7','Minor 7'],['sus4','Sus 4'],['sus2','Sus 2'],['dim','Dim']];
+var DIA7=[[0,'maj7','Imaj7'],[2,'m7','ii7'],[4,'m7','iii7'],[5,'maj7','IVmaj7'],[7,'7','V7'],[9,'m7','vi7']];
+function lkName(){return NOTES[LK.r]+LK.q+(LK.b>=0&&LK.b!==LK.r?'/'+NOTES[LK.b]:'')}
+function lkKeys(){const out=[];const r=LK.r,q=LK.q;
+if(['','m','dim'].includes(q)){for(let k=0;k<12;k++){DIA.major.forEach(([iv,qq,rn])=>{if((k+iv)%12===r&&qq===q)out.push({k:{r:k,mode:'major'},rn})})}
+for(let k=0;k<12;k++){DIA.minor.forEach(([iv,qq,rn])=>{if((k+iv)%12===r&&qq===q)out.push({k:{r:k,mode:'minor'},rn})})}}
+else if(['7','maj7','m7'].includes(q)){for(let k=0;k<12;k++){DIA7.forEach(([iv,qq,rn])=>{if((k+iv)%12===r&&qq===q)out.push({k:{r:k,mode:'major'},rn})})}}
+const first=out.filter(o=>o.rn==='I'||o.rn==='i'||o.rn==='Imaj7');return[...first,...out.filter(o=>!first.includes(o))]}
+function buildLook(){if(!LK){setTimeout(buildLook,0);return}const box=$('toolBody');box.dataset.built='chords';const n=lkName(),p=parseChord(n);if(!p)return;const keys=lkKeys();
+const notes=p.t.iv.map(i=>NOTES[(p.t.root+i)%12]);
+box.innerHTML=`<div class="lkCard"><div class="lkTop"><div><div id="lkName" class="nox"></div><div class="lkNotes">${notes.map(x=>`<span>${x}</span>`).join('')}</div></div><button class="lkPlay" id="lkPlay" aria-label="Hear it">▶</button></div>
+<button class="lkShape" id="lkShape" aria-label="See all shapes">${paShapeSVG(n)}<span>All shapes ›</span></button>
+<div class="lkPiano">${pianoSVG(p.t,p.bass)}</div></div>
+<div class="lkLbl">Root</div><div class="lkGrid r6" id="lkRoot">${NOTES.map((x,i)=>`<button data-v="${i}" aria-pressed="${LK.r===i}">${x}</button>`).join('')}</div>
+<div class="lkLbl">Type</div><div class="lkGrid r4" id="lkQ">${LK_Q.map(([q,l])=>`<button data-v="${q}" aria-pressed="${LK.q===q}">${l}</button>`).join('')}</div>
+<div class="lkLbl">Bass note</div><div class="lkGrid r7" id="lkB"><button data-v="-1" aria-pressed="${LK.b<0||LK.b===LK.r}">none</button>${NOTES.map((x,i)=>i===LK.r?'':`<button data-v="${i}" aria-pressed="${LK.b===i}">/${x}</button>`).join('')}</div>
+<div class="lkLbl">${keys.length?'Found in these keys':'Not part of a major or minor key on its own'}</div>${keys.length?`<div class="lkKeys">${keys.map(o=>`<span><b>${keyName(o.k)}</b><small>${o.rn}</small></span>`).join('')}</div>`:''}`;
+setBig($('lkName'),n,box.clientWidth-90);
+$('lkPlay').onclick=()=>playChord(n);$('lkShape').onclick=()=>openSheet(n);
+$('lkRoot').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;LK.r=+b.dataset.v;if(LK.b===LK.r)LK.b=-1;lkSave();buildLook()};
+$('lkQ').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;LK.q=b.dataset.v;lkSave();buildLook()};
+$('lkB').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;LK.b=+b.dataset.v;lkSave();buildLook()}}
+if(typeof LANG!=='undefined'&&LANG==='es')setTimeout(()=>{const b=document.getElementById('toolTp');if(b){b.classList.add('nox');b.textContent='Tono'}},0);
 /* ===== Changes: one-minute chord change trainer ===== */
 function earModes(){const m=EAR.mode;return`<div class="earTop"><div class="mini" id="earMode">${(LANG==='es'?[['type','Tipo'],['key','Tonalidad'],['play','Tócalo'],['chg','Cambios']]:[['type','Chord type'],['key','In the key'],['play','Play it'],['chg','Changes']]).map(([v,l])=>`<button data-v="${v}" aria-pressed="${m===v}">${l}</button>`).join('')}</div></div>`}
 function earModeClick(e){const b=e.target.closest('[data-v]');if(!b||b.dataset.v===EAR.mode)return;piStop();if(chg&&chg.on)chgEnd(false);EAR.mode=b.dataset.v;earSave();if(b.dataset.v!=='chg'&&b.dataset.v!=='play')earRound();buildEar()}
@@ -1401,7 +1444,7 @@ function fitBig(el,maxW){el.style.fontSize='';if(!maxW||!el.offsetParent)return;
 const bigW={chord:()=>$('ring').clientWidth*.6,paNow:()=>$('paNow').parentElement.clientWidth-16,shName:()=>$('sheet').querySelector('.sh').clientWidth-110};
 function refreshBig(){for(const id of ['chord','paNow','shName']){const el=$(id);if(el&&el.dataset.raw)setBig(el,el.dataset.raw,bigW[id]())}}
 /* ===== Español ===== */
-const ES={'Changes':'Cambios','changes':'cambios','seconds':'segundos','1 minute':'1 minuto','Switch!':'¡Cambia!','Try again':'Otra vez','Play the first chord to start':'Toca el primer acorde para empezar','Pick two chords and switch between them for one minute. Each clean change counts.':'Elige dos acordes y cambia entre ellos durante un minuto. Cada cambio limpio cuenta.','Uses your mic. Let each chord ring clearly before you switch.':'Usa tu micrófono. Deja sonar cada acorde antes de cambiar.','New best! 🎉':'¡Nuevo récord! 🎉','Go slow and clean. Speed comes later.':'Ve lento y limpio. La velocidad llega después.','Nice. Aim for 40 or more.':'Bien. Intenta llegar a 40 o más.','Fast hands! Try a harder pair.':'¡Manos rápidas! Prueba un par más difícil.',
+const ES={'Chords':'Acordes','Root':'Raíz','Type':'Tipo','Bass note':'Nota del bajo','All shapes ›':'Todas las posiciones ›','Found in these keys':'Está en estas tonalidades','Not part of a major or minor key on its own':'No pertenece a una tonalidad mayor o menor por sí solo','Hear it':'Escúchalo','Changes':'Cambios','changes':'cambios','seconds':'segundos','1 minute':'1 minuto','Switch!':'¡Cambia!','Try again':'Otra vez','Play the first chord to start':'Toca el primer acorde para empezar','Pick two chords and switch between them for one minute. Each clean change counts.':'Elige dos acordes y cambia entre ellos durante un minuto. Cada cambio limpio cuenta.','Uses your mic. Let each chord ring clearly before you switch.':'Usa tu micrófono. Deja sonar cada acorde antes de cambiar.','New best! 🎉':'¡Nuevo récord! 🎉','Go slow and clean. Speed comes later.':'Ve lento y limpio. La velocidad llega después.','Nice. Aim for 40 or more.':'Bien. Intenta llegar a 40 o más.','Fast hands! Try a harder pair.':'¡Manos rápidas! Prueba un par más difícil.',
 '+ Add':'+ Agregar','+ Add songs':'+ Agregar canciones','+ F, Bm, 7ths':'+ F, Bm, séptimas','+ New setlist':'+ Nuevo repertorio','+ Type or paste chords':'+ Escribe o pega acordes',
 'Add a song by chords':'Agregar canción por acordes','Add chords':'Agregar acordes','Analyze a recording':'Analizar una grabación',
 'Any chord you see opens its shape for guitar, ukulele or piano.':'Toca cualquier acorde para ver cómo se pone en guitarra, ukulele o piano.',
@@ -1448,7 +1491,7 @@ const ES={'Changes':'Cambios','changes':'cambios','seconds':'segundos','1 minute
 'Tune up in Tuner, save and play along in Songs, and find capo, transpose and a metronome in Tools.':'Afina en Afinador, guarda y practica en Canciones, y encuentra cejilla, transportar y metrónomo en Herramientas.',
 'Tuner':'Afinador','Tuning: listening':'Afinación: escuchando','Undo':'Deshacer','Uses your mic. Switch chords as fast and clean as you can.':'Usa tu micrófono. Cambia de acorde lo más rápido y limpio que puedas.',
 'What kind of chord is this?':'¿Qué tipo de acorde es?','You\'ll hear the key, then a chord. Which one?':'Oirás la tonalidad y luego un acorde. ¿Cuál es?',
-'happy':'alegre','sad':'triste','home':'casa','next':'sigue','none':'ninguna','maj':'may','bluesy':'blusero','open':'abierto','dreamy':'soñador','smooth':'suave','tense':'tenso',
+'happy':'alegre','sad':'triste','home':'casa','next':'sigue','maj':'may','bluesy':'blusero','open':'abierto','dreamy':'soñador','smooth':'suave','tense':'tenso',
 'Dom 7':'Dom 7','Sus 4':'Sus 4','Sus 2':'Sus 2','Maj 7':'Maj 7','Minor 7':'Menor 7','Dim':'Dism',
 '■ Stop':'■ Detener','▶ Play along':'▶ Practicar','▶ Play with readout':'▶ Reproducir con lectura','▶ Start the set':'▶ Empezar el repertorio','♪ Hear it':'♪ Escuchar','✎ Edit chords':'✎ Editar acordes','✓ Nice':'✓ ¡Bien!',
 '■ Stop playback':'■ Detener reproducción','Missed':'Fallado','New round':'Nueva ronda','Pause':'Pausa','Open':'Abierta','Recording':'Grabación','Untitled':'Sin título','Shared song':'Canción compartida',
@@ -1469,7 +1512,7 @@ const ES={'Changes':'Cambios','changes':'cambios','seconds':'segundos','1 minute
 'Gig':'Toque','Down a half step':'Bajar medio tono','Up a half step':'Subir medio tono','Sounds':'Suena','Playing file':'Reproduciendo archivo','Choose a file':'Elegir archivo','Type chords like:  C G Am F\n\nOr paste a whole chord sheet from a chords website. Lyrics are skipped, [Verse] labels and x2 repeats work.':'Escribe acordes así:  C G Am F\n\nO pega un cifrado completo de una página de acordes. La letra se ignora; funcionan etiquetas como [Verso] y repeticiones x2.','Song title':'Título de la canción','Standard':'Estándar','Bass':'Bajo','Chromatic':'Cromático'
 };
 const ES_Q={'major':'mayor','minor':'menor','dominant 7th':'séptima dominante','major 7th':'séptima mayor','minor 7th':'menor séptima','diminished':'disminuido','suspended 4th':'cuarta suspendida','suspended 2nd':'segunda suspendida'};
-const ES_P=[[/^(\d+) changes in a minute$/,(m,a)=>a+' cambios en un minuto'],
+const ES_P=[[/^(.+) with (.+) in the bass$/,(m,a,b)=>esT(a)+' con '+b+' en el bajo'],[/^With (.+) in the bass$/,(m,a)=>'Con '+a+' en el bajo'],[/^(\d+) changes in a minute$/,(m,a)=>a+' cambios en un minuto'],
 [/^Key: (.+)$/,(m,a)=>'Tonalidad: '+esT(a)],[/^Relative key: (.+)$/,(m,a)=>'Tonalidad relativa: '+esT(a)],[/^Key change: (.+)$/,(m,a)=>'Cambio de tonalidad: '+esT(a)],
 [/^Chords in (.+)$/,(m,a)=>'Acordes de '+esT(a)],[/^(\d+) chords?$/,(m,a)=>a+(a==='1'?' acorde':' acordes')],[/^(\d+) songs?$/,(m,a)=>a+(a==='1'?' canción':' canciones')],
 [/^(\d+) songs?: (.+)$/,(m,a,b)=>a+(a==='1'?' canción: ':' canciones: ')+b],[/^Chord (\d+) of (\d+)$/,(m,a,b)=>`Acorde ${a} de ${b}`],[/^Song (\d+) of (\d+)$/,(m,a,b)=>`Canción ${a} de ${b}`],
