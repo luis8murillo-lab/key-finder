@@ -74,7 +74,7 @@ button:focus-visible,input:focus-visible,label:focus-visible{outline:2px solid v
 <div class="setL">Mic sensitivity</div><input type="range" id="sens" min="1" max="10" value="5"><div class="lab"><span>Noisy room</span><span>Quiet playing</span></div>
 <div class="setR"><span>Language</span><div class="mini nox" id="setLang"><button data-v="en">English</button><button data-v="es">Español</button></div></div>
 <div class="setR"><span>Note names</span><div class="mini" id="setNames"><button data-v="abc" class="nox">C D E</button><button data-v="solfege">Do Re Mi</button></div></div>
-<div class="setR"><span>Chord shapes</span><div class="mini" id="setDiag"><button data-v="guitar">Guitar</button><button data-v="uke">Ukulele</button></div></div>
+<div class="setR"><span>Chord shapes</span><div class="mini" id="setDiag"><button data-v="guitar">Guitar</button><button data-v="bass">Bass</button><button data-v="uke">Ukulele</button></div></div>
 <div class="setR"><span>Left-handed</span><div class="mini" id="setLefty"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
 
 <div class="setLinks"><a href="https://luis8murillo-lab.github.io/key-finder/about/" target="_blank" rel="noopener">About Key Finder</a><a href="https://luis8murillo-lab.github.io/key-finder/privacy/" target="_blank" rel="noopener">Privacy</a></div>
@@ -463,7 +463,7 @@ body[data-tab=songs] .dock,body[data-tab=tools] .dock{display:none}
 <div id="scView" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="scTitle">
 <div class="grab"></div>
 <div class="shTop"><div><div id="scTitle"></div><div id="scSub"></div></div><div class="shBtns"><button class="x" id="scPlay" aria-label="Hear it">▶</button><button class="x" id="scClose" aria-label="Close">✕</button></div></div>
-<div class="mini scSeg" id="scSeg"></div><div class="mini scInst" id="scInst"><button data-v="gtr">Guitar</button><button data-v="uke">Ukulele</button></div>
+<div class="mini scSeg" id="scSeg"></div><div class="mini scInst" id="scInst"><button data-v="gtr">Guitar</button><button data-v="bass">Bass</button><button data-v="uke">Ukulele</button></div>
 <div class="scNotes" id="scNotes"></div>
 <div class="scWrap" id="scWrap"><div id="scBoard"></div></div>
 <p class="scTip" id="scTip"></p>
@@ -717,8 +717,11 @@ body[data-tab=songs] .brand,body[data-tab=tools] .brand{visibility:hidden}
 .stGBar{height:8px;border-radius:4px;background:var(--fill);margin-top:8px;overflow:hidden}.stGBar i{display:block;height:100%;background:var(--blue);border-radius:4px;transition:width .3s}
 .stGoal.done .stGBar i{background:var(--good)}.stGoal.done .stGTop span{color:var(--good)}
 .stBars i.hit em{background:var(--good)}
-.scInst{display:grid!important;grid-template-columns:1fr 1fr;margin:0 0 10px}
+.scInst{display:grid!important;grid-template-columns:1fr 1fr 1fr;margin:0 0 10px}
 .setLinks{display:flex;gap:18px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.setLinks a{color:var(--blue);font-size:14px;font-weight:600;text-decoration:none}
+
+.bdeg{font:700 12px -apple-system,system-ui,sans-serif;fill:var(--ink)}.bdeg.on{fill:#fff}
+svg .bdeg.on{fill:var(--bg)}svg .bdeg.on.r{fill:#fff}
 </style>
 <script>
 {
@@ -748,6 +751,7 @@ const PROFILES={
 guitar:{lo:55,hi:2100,w:f=>1,need:1},
 piano:{lo:27,hi:4200,w:f=>1,need:1},
 voice:{lo:70,hi:1100,w:f=>1,need:1,mono:true},
+bass:{lo:28,hi:500,w:f=>1,need:1,mono:true},
 guitarvoice:{lo:55,hi:2100,w:f=>f<420?1:f<1000?.4:.22,need:1.6},
 song:{lo:55,hi:2500,w:f=>f<420?1:f<1000?.5:.3,need:1.4,hpss:true}
 };
@@ -834,7 +838,7 @@ function voicingNotes(fr){return fr.map((f,i)=>f==null?null:OPEN_STR[i]+f).filte
 /* single-note pitch (YIN) for the tuner; returns {f,clarity} or null */
 const yd=new Float32Array(4096),ycm=new Float32Array(1300);
 function pitchYIN(s,sr){const D=2,n=Math.min(4096,Math.floor(s.length/D));const off=s.length-n*D;for(let i=0;i<n;i++)yd[i]=(s[off+i*D]+s[off+i*D+1])*.5;const fs=sr/D;
-const tMin=Math.max(2,Math.floor(fs/1400)),tMax=Math.min(1299,Math.floor(fs/38)),W=n-tMax;if(W<200)return null;
+const tMin=Math.max(2,Math.floor(fs/1400)),tMax=Math.min(1299,Math.floor(fs/27)),W=n-tMax;if(W<200)return null;
 let run=0;ycm[0]=1;let best=-1;
 for(let t=1;t<=tMax;t++){let d=0;for(let j=0;j<W;j++){const v=yd[j]-yd[j+t];d+=v*v}run+=d;ycm[t]=run>0?d*t/run:1;
 if(t>tMin&&best<0&&ycm[t-1]<.12&&ycm[t]>ycm[t-1]){best=t-1;break}}
@@ -909,8 +913,8 @@ function showConf(m,reset){confSm=reset?Math.min(m,.1):confSm*.96+m*.04;const c=
 function process(dt){an.getFloatTimeDomainData(buf);if(mode==='tuner'){tunerStep(rms(buf,0));return}const sr=ctx.sampleRate,level=rms(buf,0),thr=.06*Math.pow(.62,+$('sens').value);
 if(level<thr){nzLearn(buf);tempoTick();tr.quiet();drawRing(tr.sm);if(!player)setStatus('Listening… play something.');return}
 if(!player)setStatus('Hearing you.');
-tempoTick();decayTune(.985);let a;if(inst==='voice'){a=voiceFrame();if(!a){drawRing(tr.sm);return}}else a=analyze(buf,0,sr,true);const ev=tr.step(a,level,dt);
-if(ev.chord&&inst!=='voice'){showChord(ev.chord.t,ev.chord.name);logChord(ev.chord.name,tr.t);if(pa)paOnChord(ev.chord.name);if(pi&&pi.on)piOnChord(ev.chord.name);if(chg&&chg.on)chgOnChord(ev.chord.name)}sessEnd=tr.t;
+tempoTick();decayTune(.985);let a;if(inst==='voice'||inst==='bass'){a=voiceFrame();if(!a){drawRing(tr.sm);return}}else a=analyze(buf,0,sr,true);const ev=tr.step(a,level,dt);
+if(ev.chord&&inst!=='voice'&&inst!=='bass'){showChord(ev.chord.t,ev.chord.name);logChord(ev.chord.name,tr.t);if(pa)paOnChord(ev.chord.name);if(pi&&pi.on)piOnChord(ev.chord.name);if(chg&&chg.on)chgOnChord(ev.chord.name)}sessEnd=tr.t;
 if(ev.key){{const nk={r:ev.key.k.r,mode:ev.key.k.mode},cf=ev.key.changedFrom;if(!sessKeys.length)sessKeys.push(nk);else if(cf){sessKeys[sessKeys.length-1]={r:cf.r,mode:cf.mode};sessKeys.push(nk)}else sessKeys[sessKeys.length-1]=nk}showKey(ev.key.k);showConf(ev.key.k.margin,true);if(ev.key.changedFrom)toast('Key change: '+keyName(ev.key.changedFrom)+' → '+keyName(ev.key.k))}
 else if(ev.keyConf!=null)showConf(ev.keyConf);
 if(tr.accN%6===0)showTuning();
@@ -1003,14 +1007,14 @@ const SLASH={'G/B':[null,2,0,0,0,3],'A/C♯':[null,4,2,2,2,0],'D/A':[null,0,0,2,
 function slashVoicings(vs,bass,name){const out=[];if(SLASH[name])out.push({frets:SLASH[name],label:'With '+NOTES[bass]+' in the bass'});for(const v of vs){const fr=v.frets,i=fr.findIndex(f=>f!=null);const used=fr.filter(f=>f!=null&&f>0),lo=used.length?Math.min(...used):0,hi=used.length?Math.max(...used):0;
 for(const j of [i-1,i-2]){if(j<0)continue;for(let f=0;f<=Math.max(hi,4);f++){if((OPEN_STR[j]+f)%12!==bass)continue;if(f>0&&(Math.max(hi,f)-Math.min(lo||f,f)>3))continue;const nf=fr.slice();nf[j]=f;if(j===i-2)nf[i-1]=null;out.push({frets:nf,label:'With '+NOTES[bass]+' in the bass'});break}if(out.length&&out[out.length-1].frets[j]!==undefined&&out[out.length-1].frets[j]!==null)break}}
 const seen=new Set();return out.filter(v=>{const k=v.frets.join();if(seen.has(k))return false;seen.add(k);return true})}
-function openSheet(name){const p=parseChord(name);if(!p)return;sheetC=p;if(SET.diag==='uke')sheetV=findVoicings(UKE,p.t);else{sheetV=voicings(p.t);if(p.bass>=0)sheetV=[...slashVoicings(sheetV,p.bass,name),...sheetV]}sheetI=0;
+function openSheet(name){const p=parseChord(name);if(!p)return;sheetC=p;if(SET.diag==='bass')sheetV=bassShapes(p);else if(SET.diag==='uke')sheetV=findVoicings(UKE,p.t);else{sheetV=voicings(p.t);if(p.bass>=0)sheetV=[...slashVoicings(sheetV,p.bass,name),...sheetV]}sheetI=0;
 setBig($('shName'),name,0);$('shName').style.backgroundImage=`linear-gradient(110deg,${p.t.iv.map(i=>col(p.t.root+i)).join(',')})`;
 $('shFull').textContent=NOTES[p.t.root]+' '+QNAME[p.t.q]+(p.bass>=0?' with '+NOTES[p.bass]+' in the bass':'');
 $('shNotes').innerHTML=p.t.iv.map(i=>{const pc=(p.t.root+i)%12;return`<span style="--h:${hue(pc)}">${NOTES[pc]}</span>`}).join('');
 $('shPiano').innerHTML=pianoSVG(p.t,p.bass);drawVoicing();const sh=$('sheet');sh.hidden=false;requestAnimationFrame(()=>{sh.classList.add('open');fitBig($('shName'),bigW.shName())});$('shClose').focus()}
-function drawVoicing(){const v=sheetV[sheetI];$('shGtr').innerHTML=v?guitarSVG(v,sheetC.t):'<p class="lbl">No shape for this one yet.</p>';
+function drawVoicing(){const v=sheetV[sheetI];$('shGtr').innerHTML=v?(v.bass?bassSVG(v):guitarSVG(v,sheetC.t)):'<p class="lbl">No shape for this one yet.</p>';
 $('shVoice').textContent=v?`${v.label} · ${sheetI+1} of ${sheetV.length}`:'';$('shPrev').disabled=sheetI<=0;$('shNext').disabled=sheetI>=sheetV.length-1;
-$('shBass').textContent=sheetC.bass>=0?(SET.diag==='uke'?`Slash chord: the bass player covers ${NOTES[sheetC.bass]}.`:`Slash chord: let ${NOTES[sheetC.bass]} ring as the lowest note (or have the bass play it).`):'';}
+$('shBass').textContent=SET.diag==='bass'?(sheetC.bass>=0?`Slash chord: play ${NOTES[sheetC.bass]} as your low note.`:'Blue is the root. Play it first, then the other notes.'):sheetC.bass>=0?(SET.diag==='uke'?`Slash chord: the bass player covers ${NOTES[sheetC.bass]}.`:`Slash chord: let ${NOTES[sheetC.bass]} ring as the lowest note (or have the bass play it).`):'';}
 function closeSheet(){const sh=$('sheet');sh.classList.remove('open');setTimeout(()=>sh.hidden=true,220)}
 $('shPrev').addEventListener('click',()=>{if(sheetI>0){sheetI--;drawVoicing()}});
 $('shNext').addEventListener('click',()=>{if(sheetI<sheetV.length-1){sheetI++;drawVoicing()}});
@@ -1303,6 +1307,25 @@ var LY_SPD=[12,20,30,45,65];
 function lyAutoSet(on){lyAuto.on=on;cancelAnimationFrame(lyAuto.raf);$('lyAuto').classList.toggle('on',on);$('lyGo').textContent=on?'❚❚':'▶';$('lyGo').setAttribute('aria-label',on?'Pause auto-scroll':'Start auto-scroll');
 if(on){lyAuto.last=performance.now();lyAuto.acc=0;const v=$('chartView');const step=t=>{if(!lyAuto.on)return;const dt=Math.min(.1,(t-lyAuto.last)/1000);lyAuto.last=t;lyAuto.acc+=LY_SPD[lyAuto.lv]*dt;const px=Math.floor(lyAuto.acc);if(px){lyAuto.acc-=px;v.scrollTop+=px}if(v.scrollTop+v.clientHeight>=v.scrollHeight-2){lyAutoSet(false);return}lyAuto.raf=requestAnimationFrame(step)};lyAuto.raf=requestAnimationFrame(step)}}
 function lyAutoDraw(){$('lySpd').textContent=(lyAuto.lv+1)+'×'}
+
+/* ===== Bass ===== */
+var BASS_OPEN=[28,33,38,43],BASS_NM=['E','A','D','G'];
+var DEG={0:'R',1:'♭2',2:'2',3:'♭3',4:'3',5:'4',6:'♭5',7:'5',8:'♭6',9:'6',10:'♭7',11:'7'};
+function bassWhere(m){let best=null;BASS_OPEN.forEach((o,i)=>{const f=m-o;if(f>=0&&f<=12&&(!best||f<best.f))best={s:i,f}});if(!best)return'';return best.f===0?`Open ${BASS_NM[best.s]} string`:`${BASS_NM[best.s]} string, fret ${best.f}`}
+function bassShapes(p){const t=p.t,anchor=p.bass>=0?p.bass:t.root,tones=new Set(t.iv.map(i=>(t.root+i)%12));tones.add(anchor);const out=[];
+[0,1,2].forEach(s=>{let f=((anchor-BASS_OPEN[s])%12+12)%12;if(s===2&&f>9)return;const lo=Math.max(0,f-2),hi=Math.max(lo+4,f+2),notes=[];
+for(let si=s;si<4;si++)for(let fr=lo;fr<=hi;fr++){const pc=(BASS_OPEN[si]+fr)%12;if(!tones.has(pc))continue;if(si===s&&fr<f)continue;notes.push({s:si,f:fr,pc,deg:DEG[(pc-t.root+12)%12],root:si===s&&fr===f})}
+if(notes.length)out.push({bass:true,s,f,lo,hi,notes,label:`Root on ${BASS_NM[s]} string`})});
+return out.sort((a,b)=>a.f-b.f)}
+function bassSVG(v){const ns=4,L=SET.lefty==='1',sw=40,x0=46,nF=5,fh=38,y0=46,W=x0+sw*(ns-1)+40,H=272;const start=v.lo<=1?1:v.lo,sx=i=>x0+(L?ns-1-i:i)*sw;
+let s=`<svg viewBox="0 0 ${W} ${H}" class="gtr" role="img" aria-label="Bass diagram${L?', left-handed':''}">`;
+if(start===1)s+=`<rect x="${x0-2}" y="${y0-6}" width="${sw*(ns-1)+4}" height="6" rx="2" fill="var(--ink)"/>`;else s+=`<text x="${x0-14}" y="${y0+fh/2}" class="fn" text-anchor="end" dominant-baseline="central">${start}fr</text>`;
+for(let i=0;i<=nF;i++)s+=`<line x1="${x0}" y1="${y0+i*fh}" x2="${x0+sw*(ns-1)}" y2="${y0+i*fh}" stroke-width="2"/>`;
+for(let i=0;i<ns;i++)s+=`<line x1="${sx(i)}" y1="${y0}" x2="${sx(i)}" y2="${y0+nF*fh}" stroke-width="${3-i*.45}"/>`;
+v.notes.forEach(n=>{const x=sx(n.s);if(n.f===0){s+=`<circle cx="${x}" cy="${y0-20}" r="11" fill="${n.root?'var(--blue)':'none'}" stroke="${n.root?'var(--blue)':'currentColor'}" stroke-width="2"/><text x="${x}" y="${y0-20}" class="bdeg${n.root?' on':''}" text-anchor="middle" dominant-baseline="central">${n.deg}</text>`;return}
+if(n.f<start||n.f>=start+nF)return;const y=y0+(n.f-start+.5)*fh;s+=`<circle cx="${x}" cy="${y}" r="14" fill="${n.root?'var(--blue)':'var(--ink)'}"/><text x="${x}" y="${y}" class="bdeg on${n.root?' r':''}" text-anchor="middle" dominant-baseline="central">${n.deg}</text>`});
+BASS_NM.forEach((n,i)=>{s+=`<text x="${sx(i)}" y="${y0+nF*fh+22}" class="nn" text-anchor="middle">${n}</text>`});
+return s+'</svg>'}
 /* ===== Scales for soloing ===== */
 var SCL={pent:{n:'Pentatonic'},blues:{n:'Blues'},full:{n:'Full scale'}};
 var scState={k:{r:9,mode:'minor'},v:'pent',inst:null};
@@ -1311,17 +1334,17 @@ function scName(k,v){return v==='pent'?(k.mode==='minor'?'Minor pentatonic':'Maj
 function scBox(k){const minR=k.mode==='minor'?k.r:(k.r+9)%12;let f=(minR-4+12)%12;if(f===0)f=12;if(f>9)f-=12;return Math.max(0,f)}
 function scFlat(pc){const n=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'][pc];return SET.names==='solfege'?solfText(n):n}
 function scBoard(k,v){const iv=scIv(k,v),set=new Set(iv.map(i=>(k.r+i)%12)),blue=v==='blues'?(k.mode==='minor'?(k.r+6)%12:(k.r+3)%12):-1;
-const uke=scState.inst==='uke',S=uke?[69,64,60,67]:[64,59,55,50,45,40],F=13,W=760,H=uke?150:200,x0=34,fw=(W-x0-14)/F,y0=22,sh=(H-y0-30)/(S.length-1),L=SET.lefty==='1';const X=f=>{const x=x0+(f+.5)*fw;return L?W-x:x};
+const uke=scState.inst==='uke',bsn=scState.inst==='bass',S=uke?[69,64,60,67]:bsn?[43,38,33,28]:[64,59,55,50,45,40],F=13,W=760,H=uke||bsn?160:200,x0=34,fw=(W-x0-14)/F,y0=22,sh=(H-y0-30)/(S.length-1),L=SET.lefty==='1';const X=f=>{const x=x0+(f+.5)*fw;return L?W-x:x};
 const bx=scBox(k);let g=`<svg viewBox="0 0 ${W} ${H}" class="scSvg" role="img" aria-label="Scale on the guitar neck">`;
-if(!uke)g+=`<rect x="${L?W-(x0+(bx+4)*fw):x0+bx*fw}" y="${y0-12}" width="${fw*4}" height="${sh*5+24}" rx="10" class="scBoxR"/>`;
+if(!uke)g+=`<rect x="${L?W-(x0+(bx+4)*fw):x0+bx*fw}" y="${y0-12}" width="${fw*4}" height="${sh*(S.length-1)+24}" rx="10" class="scBoxR"/>`;
 for(let f=0;f<=F;f++){const x=L?W-(x0+f*fw):x0+f*fw;g+=`<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0+sh*(S.length-1)}" class="${f===1?'scNut':'scFret'}"/>`}
-S.forEach((m,i)=>{g+=`<line x1="${L?W-x0-fw:x0+fw}" y1="${y0+i*sh}" x2="${L?14:W-14}" y2="${y0+i*sh}" class="scStr" style="stroke-width:${1+i*.35}"/>`});
+S.forEach((m,i)=>{g+=`<line x1="${L?W-x0-fw:x0+fw}" y1="${y0+i*sh}" x2="${L?14:W-14}" y2="${y0+i*sh}" class="scStr" style="stroke-width:${bsn?1.6+i*.6:1+i*.35}"/>`});
 const mid=y0+sh*(S.length-1)/2;[3,5,7,9].forEach(f=>{g+=`<circle cx="${X(f)}" cy="${mid}" r="5" class="scInl"/>`});g+=`<circle cx="${X(12)}" cy="${mid-sh*.9}" r="5" class="scInl"/><circle cx="${X(12)}" cy="${mid+sh*.9}" r="5" class="scInl"/>`;
 for(let f=0;f<F;f++)if(f>0)g+=`<text x="${X(f)}" y="${H-6}" class="scNum">${f}</text>`;
 S.forEach((m,i)=>{for(let f=0;f<F;f++){const pc=(m+f)%12;if(!set.has(pc))continue;const root=pc===k.r,bl=pc===blue,x=X(f),y=y0+i*sh;
 g+=`<circle cx="${x}" cy="${y}" r="12.5" class="${root?'scRoot':bl?'scBlue':'scDot'}"/><text x="${x}" y="${y+4.5}" class="scLbl${root||bl?' on':''}${bl?' nox':''}">${bl?scFlat(pc):NOTES[pc]}</text>`}});
 return g+'</svg>'}
-function openScale(k,v){if(!k)return;if(!scState.inst)scState.inst=SET.diag==='uke'?'uke':'gtr';scState.k={r:k.r,mode:k.mode};if(v)scState.v=v;scRender();const sv=$('scView');sv.hidden=false;requestAnimationFrame(()=>{sv.classList.add('open');const w=$('scWrap'),bx=scState.inst==='uke'?0:scBox(scState.k);w.scrollLeft=Math.max(0,(34+bx*(746/13))/760*w.scrollWidth-24)});$('scClose').focus()}
+function openScale(k,v){if(!k)return;if(!scState.inst||inst==='bass')scState.inst=inst==='bass'||SET.diag==='bass'?'bass':SET.diag==='uke'?'uke':'gtr';scState.k={r:k.r,mode:k.mode};if(v)scState.v=v;scRender();const sv=$('scView');sv.hidden=false;requestAnimationFrame(()=>{sv.classList.add('open');const w=$('scWrap'),bx=scState.inst==='uke'?0:scBox(scState.k);w.scrollLeft=Math.max(0,(34+bx*(746/13))/760*w.scrollWidth-24)});$('scClose').focus()}
 function scRender(){const k=scState.k,v=scState.v;if(typeof setSpell==='function')setSpell(k);$('scTitle').textContent=keyName(k);$('scSub').textContent=scName(k,v);
 $('scSeg').innerHTML=Object.keys(SCL).map(x=>`<button data-v="${x}" aria-pressed="${x===v}">${SCL[x].n}</button>`).join('');
 const bn=v==='blues'?(k.mode==='minor'?6:3):-1;$('scNotes').innerHTML=scIv(k,v).map(i=>i===bn?`<span class="b nox">${scFlat((k.r+i)%12)}</span>`:`<span class="${i===0?'r':''}">${NOTES[(k.r+i)%12]}</span>`).join('');
@@ -1509,7 +1532,7 @@ renderSongs();
 
 /* ===== mode: chords / tuner ===== */
 let mode='chords',lockStr=-1,centsHist=[],lastPitchT=0,tnTarget=null,tnEma=null;
-const TUNINGS={std:['Guitar · Standard',[['E',40],['A',45],['D',50],['G',55],['B',59],['e',64]]],dropd:['Guitar · Drop D',[['D',38],['A',45],['D',50],['G',55],['B',59],['e',64]]],half:['Guitar · Half-step down',[['E♭',39],['A♭',44],['D♭',49],['G♭',54],['B♭',58],['e♭',63]]],openg:['Guitar · Open G',[['D',38],['G',43],['D',50],['G',55],['B',59],['d',62]]],dadgad:['Guitar · DADGAD',[['D',38],['A',45],['D',50],['G',55],['A',57],['d',62]]],bass:['Bass · Standard',[['E',28],['A',33],['D',38],['G',43]]],uke:['Ukulele · GCEA',[['G',67],['C',60],['E',64],['A',69]]],chrom:['Chromatic · any note',[]]};
+const TUNINGS={std:['Guitar · Standard',[['E',40],['A',45],['D',50],['G',55],['B',59],['e',64]]],dropd:['Guitar · Drop D',[['D',38],['A',45],['D',50],['G',55],['B',59],['e',64]]],half:['Guitar · Half-step down',[['E♭',39],['A♭',44],['D♭',49],['G♭',54],['B♭',58],['e♭',63]]],openg:['Guitar · Open G',[['D',38],['G',43],['D',50],['G',55],['B',59],['d',62]]],dadgad:['Guitar · DADGAD',[['D',38],['A',45],['D',50],['G',55],['A',57],['d',62]]],bass:['Bass · Standard',[['E',28],['A',33],['D',38],['G',43]]],bass5:['Bass · 5-string',[['B',23],['E',28],['A',33],['D',38],['G',43]]],bassdropd:['Bass · Drop D',[['D',26],['A',33],['D',38],['G',43]]],uke:['Ukulele · GCEA',[['G',67],['C',60],['E',64],['A',69]]],chrom:['Chromatic · any note',[]]};
 let STR=[],tuningKey='std';
 $('tuning').innerHTML=Object.entries(TUNINGS).map(([k,[l]])=>`<option value="${k}">${l}</option>`).join('');
 function tnLabel(){$('tnHz').textContent=TUNINGS[tuningKey][0]+' · A = '+SET.a4+' Hz';$('a4v').textContent='A '+SET.a4}
@@ -1540,18 +1563,18 @@ $('strs').querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('near',+b.d
 
 /* ===== instrument ===== */
 let inst='guitar';try{inst=localStorage.getItem('kf.inst')||'guitar'}catch(e){}
-const INST=[['guitar','Guitar'],['piano','Piano'],['voice','Voice'],['guitarvoice','Guitar + Voice'],['song','Song']];
-const INST_TIP={guitar:'Strum or pick near the mic.',piano:'Play chords or a melody.',voice:'Sing or hum. Shows your note and finds the key of your melody.',guitarvoice:'Play and sing. Your voice is filtered out of the chord readout.',song:'Play a song from a speaker or another phone. Drums are filtered out.'};
+const INST=[['guitar','Guitar'],['bass','Bass'],['piano','Piano'],['voice','Voice'],['guitarvoice','Guitar + Voice'],['song','Song']];
+const INST_TIP={guitar:'Strum or pick near the mic.',bass:'Play one note at a time. Shows your note, where it is on the neck, and the key.',piano:'Play chords or a melody.',voice:'Sing or hum. Shows your note and finds the key of your melody.',guitarvoice:'Play and sing. Your voice is filtered out of the chord readout.',song:'Play a song from a speaker or another phone. Drums are filtered out.'};
 $('instSeg').innerHTML=INST.map(([k,l])=>`<button data-i="${k}" aria-pressed="false">${l}</button>`).join('');
 function setInst(k){if(!PROFILES[k])k='guitar';inst=k;setProf(k);try{localStorage.setItem('kf.inst',k)}catch(e){}$('instSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.i===k)));$('instTip').textContent=INST_TIP[k];
-vLast=null;if(stream){resetRead()}$('ctag').textContent=k==='voice'?(stream?'Sing something':'Tap Start and sing'):(stream?'Play something':'Tap Start and play')}
+vLast=null;if(stream){resetRead()}$('ctag').textContent=k==='voice'?(stream?'Sing something':'Tap Start and sing'):k==='bass'?(stream?'Play a note':'Tap Start and play'):(stream?'Play something':'Tap Start and play')}
 $('instSeg').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)setInst(b.dataset.i)});
 let vHist=[],vLast=null;
-function voiceFrame(){const r=pitchYIN(buf,ctx.sampleRate);if(!r||r.clarity<.85)return null;const midi=69+12*Math.log2(r.f/440),m=Math.round(midi),pc=((m%12)+12)%12,c=(midi-m)*100;
+function voiceFrame(){const BS=inst==='bass';const r=pitchYIN(buf,ctx.sampleRate);if(!r||r.clarity<(BS?.8:.85)||(BS&&r.f>420))return null;const midi=69+12*Math.log2(r.f/440),m=Math.round(midi),pc=((m%12)+12)%12,c=(midi-m)*100;
 if(vLast!=null&&m!==vLast&&(m-vLast)%12===0&&r.clarity<.985){const ch=new Float64Array(12);ch[pc]=1;return{ch,bass:-1,bw:0}}
 vHist.push(m);if(vHist.length>4)vHist.shift();const stable=vHist.filter(x=>x===m).length>=(vLast!=null&&Math.abs(m-vLast)>12?4:2);if(stable)vLast=m;
 if(stable){const el=$('chord');el.className='chord col long nox';setBig(el,NOTES[pc]+(Math.floor(m/12)-1),bigW.chord());el.style.backgroundImage=`linear-gradient(110deg,${col(pc)},${col(pc+7)})`;tones=new Set([pc]);bassPc=-1;
-$('ctag').textContent=Math.abs(c)<12?'on pitch':Math.round(Math.abs(c))+'¢ '+(c<0?'flat':'sharp')}
+$('ctag').textContent=(BS?bassWhere(m)+' · ':'')+(Math.abs(c)<12?'on pitch':Math.round(Math.abs(c))+'¢ '+(c<0?'flat':'sharp'))}
 const ch=new Float64Array(12);ch[pc]=1;return{ch,bass:-1,bw:0}}
 setInst(inst);
 
@@ -1570,7 +1593,7 @@ $('paTitle').textContent=openSong.title;$('paView').hidden=false;requestAnimatio
 pa.ownMic=!stream;startMic().then(ok=>{if(ok){setMode('chords');$('paMic').textContent=PAS.mode==='time'?'Listening · tap Start when ready':'Listening · play the chord shown'}else $('paMic').textContent='Microphone is blocked. Allow it to use play-along.'})}
 function paSync(){if($('paStrum'))$('paStrum').hidden=PAS.mode!=='time';$('paBack2').hidden=PAS.mode!=='time';$('paBack2').setAttribute('aria-pressed',String(!!PAS.backing));$('paMode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===PAS.mode)));$('paSpdBox').hidden=PAS.mode!=='time';$('paSpd').textContent=Math.round(PAS.speed*100)+'%';
 $('paSimple').setAttribute('aria-pressed',String(PAS.simple));$('paLoop').setAttribute('aria-pressed',String(!!(pa&&pa.loop)));$('paGo').hidden=PAS.mode!=='time';$('paGo').textContent=pa&&pa.playing?'Pause':'Start';$('paTimerTrack').style.visibility=PAS.mode==='time'?'visible':'hidden';$('paFoot').classList.toggle('three',PAS.mode==='time')}
-function paShapeSVG(name){const p=parseChord(name);if(!p)return'';let v;if(SET.diag==='uke')v=findVoicings(UKE,p.t)[0];else{const vs=voicings(p.t);v=(p.bass>=0?slashVoicings(vs,p.bass,name)[0]:null)||vs[0]}return v?guitarSVG(v,p.t):''}
+function paShapeSVG(name){const p=parseChord(name);if(!p)return'';let v;if(SET.diag==='bass'){const b=bassShapes(p)[0];return b?bassSVG(b):''}if(SET.diag==='uke')v=findVoicings(UKE,p.t)[0];else{const vs=voicings(p.t);v=(p.bass>=0?slashVoicings(vs,p.bass,name)[0]:null)||vs[0]}return v?guitarSVG(v,p.t):''}
 function paDraw(flash){const p=pa;if(!p)return;const v=$('paView');
 if(p.done){v.classList.add('fin');paStop();const tot=p.hits+p.misses,acc=tot?Math.round(100*p.hits/tot):0;$('paNow').textContent=acc>=80?'🎉':acc>=50?'👍':'💪';delete $('paNow').dataset.raw;$('paNow').style.fontSize='';
 $('paStat').textContent=`${acc}% · ${p.hits} of ${tot} chords${p.best>1?` · best streak ${p.best}`:''}`;$('paStat').classList.remove('ok','miss');$('paTimerTrack').style.visibility='hidden';$('paMic').textContent=acc>=80?'Great job!':'Tip: turn on Simple chords or slow it down, then practice again.';$('paNext').innerHTML='';$('paShape').innerHTML='';$('paBar').style.width='100%';$('paPos').textContent='Done';$('paFoot').hidden=true;$('paAgain').hidden=false;$('paTimer').style.width='0';return}
@@ -1634,7 +1657,7 @@ function fitBig(el,maxW){el.style.fontSize='';if(!maxW||!el.offsetParent)return;
 const bigW={chord:()=>$('ring').clientWidth*.6,paNow:()=>$('paNow').parentElement.clientWidth-16,shName:()=>$('sheet').querySelector('.sh').clientWidth-110};
 function refreshBig(){for(const id of ['chord','paNow','shName']){const el=$(id);if(el&&el.dataset.raw)setBig(el,el.dataset.raw,bigW[id]())}}
 /* ===== Español ===== */
-const ES={'About Key Finder':'Acerca de Key Finder','Privacy':'Privacidad','Goal done today ✓':'Meta de hoy cumplida ✓','Ukulele':'Ukelele','Root notes are blue. Top line is the A string.':'Las raíces están en azul. La línea de arriba es la cuerda La.','Root notes are blue. The orange note is the blue note: slide or bend into it.':'Las raíces están en azul. La nota naranja es la nota blue: deslízate o haz bending hacia ella.','tuning in tune':'afinación correcta','Learn a song from a recording':'Aprende una canción de una grabación','Pick a song or voice memo. See its key and chords, then slow it down and loop the hard parts.':'Elige una canción o nota de voz. Ve su tonalidad y acordes, luego hazla más lenta y repite las partes difíciles.','Speed':'Velocidad','Loop':'Repetir','Set start':'Desde aquí','Set end':'Hasta aquí','Loop off':'Sin repetir','Loop on':'Repitiendo','Tap a chord above to jump there. Set a start and end to repeat a part.':'Toca un acorde arriba para saltar ahí. Marca un inicio y un final para repetir una parte.','Clear loop':'Quitar repetición','Save changes':'Guardar cambios','Add lyrics':'Añadir letra','Edit lyrics':'Editar letra','Lyrics and chords':'Letra y acordes','Lyrics saved':'Letra guardada','Chords saved':'Acordes guardados','Lyrics':'Letra','Auto-scroll':'Desplazar','Scales to solo with ›':'Escalas para improvisar ›','Pentatonic':'Pentatónica','Blues':'Blues','Full scale':'Escala completa','Minor pentatonic':'Pentatónica menor','Major pentatonic':'Pentatónica mayor','Minor blues':'Blues menor','Major blues':'Blues mayor','Natural minor':'Menor natural','Major scale':'Escala mayor','Tap a key to see its scale.':'Toca una tonalidad para ver su escala.','Key':'Tonalidad','from what you played':'de lo que tocaste','from your chords':'de tus acordes','Use detected':'Usar la detectada','Type chords to transpose, like G D Em C':'Escribe acordes para transportar, como G D Em C','Your chords':'Tus acordes','Tap a chord to see how to play it.':'Toca un acorde para ver cómo tocarlo.','Chords':'Acordes','Root':'Raíz','Type':'Tipo','Bass note':'Nota del bajo','All shapes ›':'Todas las posiciones ›','Found in these keys':'Está en estas tonalidades','Not part of a major or minor key on its own':'No pertenece a una tonalidad mayor o menor por sí solo','Hear it':'Escúchalo','Changes':'Cambios','changes':'cambios','seconds':'segundos','1 minute':'1 minuto','Switch!':'¡Cambia!','Try again':'Otra vez','Play the first chord to start':'Toca el primer acorde para empezar','Pick two chords and switch between them for one minute. Each clean change counts.':'Elige dos acordes y cambia entre ellos durante un minuto. Cada cambio limpio cuenta.','Uses your mic. Let each chord ring clearly before you switch.':'Usa tu micrófono. Deja sonar cada acorde antes de cambiar.','New best! 🎉':'¡Nuevo récord! 🎉','Go slow and clean. Speed comes later.':'Ve lento y limpio. La velocidad llega después.','Nice. Aim for 40 or more.':'Bien. Intenta llegar a 40 o más.','Fast hands! Try a harder pair.':'¡Manos rápidas! Prueba un par más difícil.',
+const ES={'Play one note at a time. Shows your note, where it is on the neck, and the key.':'Toca una nota a la vez. Muestra tu nota, dónde está en el mástil y la tonalidad.','Play a note':'Toca una nota','Bass · 5-string':'Bajo · 5 cuerdas','Bass · Drop D':'Bajo · Drop D','Blue is the root. Play it first, then the other notes.':'La azul es la raíz. Tócala primero y luego las demás notas.','About Key Finder':'Acerca de Key Finder','Privacy':'Privacidad','Goal done today ✓':'Meta de hoy cumplida ✓','Ukulele':'Ukelele','Root notes are blue. Top line is the A string.':'Las raíces están en azul. La línea de arriba es la cuerda La.','Root notes are blue. The orange note is the blue note: slide or bend into it.':'Las raíces están en azul. La nota naranja es la nota blue: deslízate o haz bending hacia ella.','tuning in tune':'afinación correcta','Learn a song from a recording':'Aprende una canción de una grabación','Pick a song or voice memo. See its key and chords, then slow it down and loop the hard parts.':'Elige una canción o nota de voz. Ve su tonalidad y acordes, luego hazla más lenta y repite las partes difíciles.','Speed':'Velocidad','Loop':'Repetir','Set start':'Desde aquí','Set end':'Hasta aquí','Loop off':'Sin repetir','Loop on':'Repitiendo','Tap a chord above to jump there. Set a start and end to repeat a part.':'Toca un acorde arriba para saltar ahí. Marca un inicio y un final para repetir una parte.','Clear loop':'Quitar repetición','Save changes':'Guardar cambios','Add lyrics':'Añadir letra','Edit lyrics':'Editar letra','Lyrics and chords':'Letra y acordes','Lyrics saved':'Letra guardada','Chords saved':'Acordes guardados','Lyrics':'Letra','Auto-scroll':'Desplazar','Scales to solo with ›':'Escalas para improvisar ›','Pentatonic':'Pentatónica','Blues':'Blues','Full scale':'Escala completa','Minor pentatonic':'Pentatónica menor','Major pentatonic':'Pentatónica mayor','Minor blues':'Blues menor','Major blues':'Blues mayor','Natural minor':'Menor natural','Major scale':'Escala mayor','Tap a key to see its scale.':'Toca una tonalidad para ver su escala.','Key':'Tonalidad','from what you played':'de lo que tocaste','from your chords':'de tus acordes','Use detected':'Usar la detectada','Type chords to transpose, like G D Em C':'Escribe acordes para transportar, como G D Em C','Your chords':'Tus acordes','Tap a chord to see how to play it.':'Toca un acorde para ver cómo tocarlo.','Chords':'Acordes','Root':'Raíz','Type':'Tipo','Bass note':'Nota del bajo','All shapes ›':'Todas las posiciones ›','Found in these keys':'Está en estas tonalidades','Not part of a major or minor key on its own':'No pertenece a una tonalidad mayor o menor por sí solo','Hear it':'Escúchalo','Changes':'Cambios','changes':'cambios','seconds':'segundos','1 minute':'1 minuto','Switch!':'¡Cambia!','Try again':'Otra vez','Play the first chord to start':'Toca el primer acorde para empezar','Pick two chords and switch between them for one minute. Each clean change counts.':'Elige dos acordes y cambia entre ellos durante un minuto. Cada cambio limpio cuenta.','Uses your mic. Let each chord ring clearly before you switch.':'Usa tu micrófono. Deja sonar cada acorde antes de cambiar.','New best! 🎉':'¡Nuevo récord! 🎉','Go slow and clean. Speed comes later.':'Ve lento y limpio. La velocidad llega después.','Nice. Aim for 40 or more.':'Bien. Intenta llegar a 40 o más.','Fast hands! Try a harder pair.':'¡Manos rápidas! Prueba un par más difícil.',
 '+ Add':'+ Agregar','+ Add songs':'+ Agregar canciones','+ F, Bm, 7ths':'+ F, Bm, séptimas','+ New setlist':'+ Nuevo repertorio','+ Type or paste chords':'+ Escribe o pega acordes',
 'Add a song by chords':'Agregar canción por acordes','Add chords':'Agregar acordes','Analyze a recording':'Analizar una grabación',
 'Any chord you see opens its shape for guitar, ukulele or piano.':'Toca cualquier acorde para ver cómo se pone en guitarra, ukulele o piano.',
@@ -1702,7 +1725,7 @@ const ES={'About Key Finder':'Acerca de Key Finder','Privacy':'Privacidad','Goal
 'Gig':'Toque','Down a half step':'Bajar medio tono','Up a half step':'Subir medio tono','Sounds':'Suena','Playing file':'Reproduciendo archivo','Choose a file':'Elegir archivo','Type chords like:  C G Am F\n\nOr paste a whole song with lyrics and chords from a chords website. [Verse] labels and x2 repeats work.':'Escribe acordes así:  C G Am F\n\nO pega una canción completa con letra y acordes de una página de acordes. Funcionan etiquetas como [Verso] y repeticiones x2.','Song title':'Título de la canción','Standard':'Estándar','Bass':'Bajo','Chromatic':'Cromático'
 };
 const ES_Q={'major':'mayor','minor':'menor','dominant 7th':'séptima dominante','major 7th':'séptima mayor','minor 7th':'menor séptima','diminished':'disminuido','suspended 4th':'cuarta suspendida','suspended 2nd':'segunda suspendida'};
-const ES_P=[[/^Today: (\d+) of (\d+) min$/,(m,a,b)=>'Hoy: '+a+' de '+b+' min'],[/^(\d+) min a day$/,(m,a)=>a+' min al día'],[/^tuning (\d+)¢ (flat|sharp)$/,(m,a,b)=>'afinación '+a+'¢ '+(b==='flat'?'baja':'alta')],[/^first 10 minutes$/,()=>'primeros 10 minutos'],[/^Repeating (\d+:\d\d)–(\d+:\d\d)$/,(m,a,b)=>'Repitiendo '+a+'–'+b],[/^Next: (.+)$/,(m,a)=>'Sigue: '+a],[/^Start (?:at fret (\d+)|in the open position)\. (The orange note is the blue note: slide or bend into it\.|Shaded area is the easiest box\. Root notes are blue\.)$/,(m,f,b)=>(f?'Empieza en el traste '+f:'Empieza en posición abierta')+'. '+(b.startsWith('The orange')?'La nota naranja es la nota blue: deslízate o haz bending hacia ella.':'La zona sombreada es la caja más fácil. Las raíces están en azul.')],[/^Relative key: (.+) ›$/,(m,a)=>'Tonalidad relativa: '+esT(a)+' ›'],[/^Goes well with · (.+)$/,(m,a)=>'Combina con · '+esT(a)],[/^(.+) with (.+) in the bass$/,(m,a,b)=>esT(a)+' con '+b+' en el bajo'],[/^With (.+) in the bass$/,(m,a)=>'Con '+a+' en el bajo'],[/^(\d+) changes in a minute$/,(m,a)=>a+' cambios en un minuto'],
+const ES_P=[[/^Open ([EADG]) string$/,(m,a)=>'Cuerda '+a+' al aire'],[/^([EADG]) string, fret (\d+)$/,(m,a,b)=>'Cuerda '+a+', traste '+b],[/^Root on ([EADG]) string$/,(m,a)=>'Raíz en la cuerda '+a],[/^Slash chord: play (.+) as your low note\.$/,(m,a)=>'Acorde con bajo: toca '+a+' como tu nota más grave.'],[/^Today: (\d+) of (\d+) min$/,(m,a,b)=>'Hoy: '+a+' de '+b+' min'],[/^(\d+) min a day$/,(m,a)=>a+' min al día'],[/^tuning (\d+)¢ (flat|sharp)$/,(m,a,b)=>'afinación '+a+'¢ '+(b==='flat'?'baja':'alta')],[/^first 10 minutes$/,()=>'primeros 10 minutos'],[/^Repeating (\d+:\d\d)–(\d+:\d\d)$/,(m,a,b)=>'Repitiendo '+a+'–'+b],[/^Next: (.+)$/,(m,a)=>'Sigue: '+a],[/^Start (?:at fret (\d+)|in the open position)\. (The orange note is the blue note: slide or bend into it\.|Shaded area is the easiest box\. Root notes are blue\.)$/,(m,f,b)=>(f?'Empieza en el traste '+f:'Empieza en posición abierta')+'. '+(b.startsWith('The orange')?'La nota naranja es la nota blue: deslízate o haz bending hacia ella.':'La zona sombreada es la caja más fácil. Las raíces están en azul.')],[/^Relative key: (.+) ›$/,(m,a)=>'Tonalidad relativa: '+esT(a)+' ›'],[/^Goes well with · (.+)$/,(m,a)=>'Combina con · '+esT(a)],[/^(.+) with (.+) in the bass$/,(m,a,b)=>esT(a)+' con '+b+' en el bajo'],[/^With (.+) in the bass$/,(m,a)=>'Con '+a+' en el bajo'],[/^(\d+) changes in a minute$/,(m,a)=>a+' cambios en un minuto'],
 [/^Key: (.+)$/,(m,a)=>'Tonalidad: '+esT(a)],[/^Relative key: (.+)$/,(m,a)=>'Tonalidad relativa: '+esT(a)],[/^Key change: (.+)$/,(m,a)=>'Cambio de tonalidad: '+esT(a)],
 [/^Chords in (.+)$/,(m,a)=>'Acordes de '+esT(a)],[/^(\d+) chords?$/,(m,a)=>a+(a==='1'?' acorde':' acordes')],[/^(\d+) songs?$/,(m,a)=>a+(a==='1'?' canción':' canciones')],
 [/^(\d+) songs?: (.+)$/,(m,a,b)=>a+(a==='1'?' canción: ':' canciones: ')+b],[/^Chord (\d+) of (\d+)$/,(m,a,b)=>`Acorde ${a} de ${b}`],[/^Song (\d+) of (\d+)$/,(m,a,b)=>`Canción ${a} de ${b}`],
