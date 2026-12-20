@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Key Finder · Find the key and chords of any song</title>
+<meta name="description" content="Play or sing and Key Finder tells you the key and chords. Lyrics with chords, slow down and loop recordings, scales to solo with, a tuner and practice tools. In English and Spanish.">
+<meta name="theme-color" content="#0a0a0c">
+<meta property="og:title" content="Key Finder">
+<meta property="og:description" content="Find the key and chords of any song. Learn songs faster.">
+<meta property="og:image" content="https://luis8murillo-lab.github.io/key-finder/about/s1.jpg">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+:root{--bg:#0a0a0c;--s1:#151518;--line:#26262b;--ink:#f4f4f5;--mute:#9b9ba6;--acc:#ff5536;--blue:#0a84ff}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif}
+a{color:inherit}
+.w{max-width:1040px;margin:0 auto;padding:0 24px}
+header{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;text-decoration:none}
+.brand img{width:32px;height:32px;border-radius:8px}
+.lang{background:none;border:1px solid var(--line);color:var(--mute);font:600 14px/1 inherit;padding:8px 12px;border-radius:999px;cursor:pointer}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:40px 0 70px}
+h1{font-size:clamp(44px,7vw,76px);line-height:1.02;letter-spacing:-.035em;margin:0 0 20px;font-weight:800}
+.lede{font-size:20px;color:var(--mute);max-width:30em;margin:0 0 30px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:15px 24px;border-radius:14px;font-weight:600;text-decoration:none;font-size:17px}
+.btn.pri{background:var(--blue);color:#fff}
+.btn.sec{background:var(--s1);border:1px solid var(--line)}
+.small{color:var(--mute);font-size:14px;margin-top:14px}
+.dial{position:relative;aspect-ratio:1;max-width:420px;width:100%;justify-self:center}
+.dial svg{width:100%;height:100%}
+.dial .n{fill:#3a3a42;transition:fill .5s}.dial .n.on{fill:#f4f4f5}
+.dial text{fill:#0a0a0c;font:700 15px -apple-system,system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;opacity:0;transition:opacity .5s}
+.dial .on+text{opacity:1}
+.dial .ctr{fill:var(--acc)}
+.dial .ctrT{fill:#fff;font:800 40px -apple-system,system-ui,sans-serif;opacity:1;letter-spacing:-.03em}
+section.f{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;padding:56px 0;border-top:1px solid var(--line)}
+section.f:nth-of-type(even) .shot{order:-1}
+h2{font-size:clamp(30px,4.4vw,44px);line-height:1.08;letter-spacing:-.025em;margin:0 0 14px;font-weight:750}
+.f p{color:var(--mute);margin:0;max-width:30em}
+.f ul{color:var(--mute);margin:16px 0 0;padding-left:20px}
+.shot{justify-self:center;width:min(300px,80%);border-radius:34px;overflow:hidden;border:8px solid #2a2a30;background:#000}
+.shot img{display:block;width:100%;height:auto}
+.more{padding:56px 0;border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px}
+.grid div{background:var(--s1);border-radius:16px;padding:18px}
+.grid b{display:block;margin-bottom:4px}
+.grid span{color:var(--mute);font-size:15px}
+.end{text-align:center;padding:70px 0 90px;border-top:1px solid var(--line)}
+.end h2{margin-bottom:22px}
+footer{color:var(--mute);font-size:14px;padding:28px 0 40px;border-top:1px solid var(--line);display:flex;gap:20px;flex-wrap:wrap}
+a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:8px}
+@media (max-width:760px){.hero{grid-template-columns:1fr;padding-top:10px}.dial{max-width:300px;order:-1}section.f{grid-template-columns:1fr;gap:30px}section.f .shot{order:0!important}.grid{grid-template-columns:1fr 1fr}}
+@media (max-width:460px){.grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.dial .n,.dial text{transition:none}}
+</style>
+</head>
+<body>
+<div class="w">
+<header><a class="brand" href="./"><img src="../icon-192.png" alt="">Key Finder</a><button class="lang" id="lang" aria-label="Cambiar a español">Español</button></header>
+
+<div class="hero">
+<div>
+<h1 data-es="Saca la tonalidad y los acordes de cualquier canción.">Find the key and chords of any song.</h1>
+<p class="lede" data-es="Toca o canta y Key Finder te dice la tonalidad y los acordes en el momento. Luego practica con letra, cámara lenta, escalas y juegos.">Play or sing and Key Finder tells you the key and chords as you go. Then practice with lyrics, slow-down, scales and games.</p>
+<div class="cta"><a class="btn pri" href="../" data-es="Abrir la app">Open the app</a><a class="btn sec" href="#features" data-es="Ver qué hace">See what it does</a></div>
+<p class="small" data-es="Funciona en el navegador del iPhone y Android. Sin cuenta. Tu audio nunca sale de tu teléfono.">Works in your iPhone or Android browser. No account. Your audio never leaves your phone.</p>
+</div>
+<div class="dial" aria-hidden="true"><svg viewBox="0 0 400 400" id="dial"></svg></div>
+</div>
+
+<section class="f" id="features">
+<div><h2 data-es="Escucha la tonalidad y los acordes">Hear the key and chords</h2>
+<p data-es="Funciona con guitarra, piano, voz o una canción completa. Te muestra el acorde que suena, la tonalidad, el tempo y si estás afinado.">Works with guitar, piano, your voice or a full song. It shows the chord you're playing, the key, the tempo and whether you're in tune.</p></div>
+<div class="shot"><img src="s1.jpg" alt="Key Finder hearing a D minor 7 chord in G major" loading="lazy"></div>
+</section>
+
+<section class="f">
+<div><h2 data-es="Letra y acordes que avanzan contigo">Lyrics and chords that scroll with you</h2>
+<p data-es="Pega una canción de cualquier página de acordes. Cámbiale el tono, escúchala y deja que avance sola mientras tocas.">Paste a song from any chords site. Change its key, hear it, and let it scroll by itself while you play.</p></div>
+<div class="shot"><img src="s2.jpg" alt="A song with chords above the lyrics" loading="lazy"></div>
+</section>
+
+<section class="f">
+<div><h2 data-es="Más lento. Repite la parte difícil.">Slow it down. Loop the hard part.</h2>
+<p data-es="Abre una grabación y ve sus acordes en una línea de tiempo. Bájale la velocidad sin cambiar el tono y repite cualquier parte.">Open a recording and see its chords on a timeline. Slow it down without changing the pitch and loop any part.</p></div>
+<div class="shot"><img src="s3.jpg" alt="A recording playing at 70 percent speed with a loop" loading="lazy"></div>
+</section>
+
+<section class="f">
+<div><h2 data-es="Ve dónde improvisar">See exactly where to solo</h2>
+<p data-es="Todo el diapasón con las notas de la escala, la caja más fácil marcada y las notas raíz en azul. Para guitarra y ukelele.">The whole neck with the scale notes, the easiest box marked and root notes in blue. For guitar and ukulele.</p></div>
+<div class="shot"><img src="s4.jpg" alt="A minor pentatonic scale on the guitar neck" loading="lazy"></div>
+</section>
+
+<section class="f">
+<div><h2 data-es="Cada acorde, cada posición">Every chord, every shape</h2>
+<p data-es="Busca cualquier acorde y ve todas sus posiciones, las teclas del piano, en qué tonalidades está y con qué acordes combina.">Look up any chord and see every way to play it, the piano keys, which keys it belongs to and which chords go with it.</p></div>
+<div class="shot"><img src="s5.jpg" alt="The A minor 7 chord with guitar shape and piano keys" loading="lazy"></div>
+</section>
+
+<section class="f">
+<div><h2 data-es="Toca y mejora cada día">Play along and get better every day</h2>
+<p data-es="La app escucha y revisa cada acorde que tocas. Entrena el oído, los cambios de acorde y lleva tus minutos y tu racha.">The app listens and checks every chord you play. Train your ear and your chord changes, and track your minutes and streak.</p></div>
+<div class="shot"><img src="s6.jpg" alt="Play-along mode showing the next chord to play" loading="lazy"></div>
+</section>
+
+<div class="more">
+<h2 data-es="Y además">And also</h2>
+<div class="grid">
+<div><b data-es="Afinador">Tuner</b><span data-es="Guitarra, bajo, ukelele y afinaciones alternas.">Guitar, bass, ukulele and alternate tunings.</span></div>
+<div><b data-es="Cejilla y transporte">Capo and transpose</b><span data-es="Escribe los acordes y cámbialos de tono.">Type chords and move them to any key.</span></div>
+<div><b data-es="Metrónomo">Metronome</b><span data-es="Con marcar tempo y compases.">With tap tempo and time signatures.</span></div>
+<div><b data-es="Repertorios">Setlists</b><span data-es="Ordena canciones para tu próximo toque.">Line up songs for your next gig.</span></div>
+<div><b data-es="Rasgueos">Strum patterns</b><span data-es="Siete patrones que suenan al escuchar.">Seven patterns you can hear.</span></div>
+<div><b data-es="En español">In Spanish</b><span data-es="Con Do, Re, Mi si lo prefieres.">With Do, Re, Mi if you like.</span></div>
+</div>
+</div>
+
+<div class="end">
+<h2 data-es="Toca algo y mira qué escucha.">Play something and see what it hears.</h2>
+<a class="btn pri" href="../" data-es="Abrir Key Finder">Open Key Finder</a>
+</div>
+
+<footer><span>© 2026 Key Finder</span><a href="../privacy/" data-es="Privacidad">Privacy</a><a href="../" data-es="Abrir la app">Open the app</a></footer>
+</div>
+<script>
+(function(){
+const svg=document.getElementById('dial'),N=['C','G','D','A','E','B','F♯','D♭','A♭','E♭','B♭','F'];let h='<circle cx="200" cy="200" r="150" fill="none" stroke="#2a2a30" stroke-width="3"/>';
+N.forEach((n,i)=>{const a=i/12*Math.PI*2-Math.PI/2,x=200+150*Math.cos(a),y=200+150*Math.sin(a);h+=`<circle class="n" data-i="${i}" cx="${x}" cy="${y}" r="22"/><text x="${x}" y="${y}">${n}</text>`});
+h+='<circle class="ctr" cx="200" cy="200" r="58"/><text class="ctrT" x="200" y="202" id="ctrT">C</text>';svg.innerHTML=h;
+const prog=[[0,1,11,'C'],[1,2,0,'G'],[9,10,8,'E♭'],[3,4,2,'A'],[11,0,10,'F']];let k=0;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function show(){const p=prog[k%prog.length];svg.querySelectorAll('.n').forEach(c=>c.classList.toggle('on',p.slice(0,3).includes(+c.dataset.i)));document.getElementById('ctrT').textContent=p[3];k++}
+show();if(!still)setInterval(show,2200);
+let es=/^es/.test(navigator.language||'');const b=document.getElementById('lang');const orig=new Map();
+function apply(){document.documentElement.lang=es?'es':'en';document.querySelectorAll('[data-es]').forEach(el=>{if(!orig.has(el))orig.set(el,el.textContent);el.textContent=es?el.dataset.es:orig.get(el)});b.textContent=es?'English':'Español';b.setAttribute('aria-label',es?'Switch to English':'Cambiar a español')}
+b.onclick=()=>{es=!es;apply()};if(es)apply();
+})();
+</script>
+</body>
+</html>
