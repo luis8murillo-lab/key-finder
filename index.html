@@ -639,6 +639,13 @@ body[data-tab=songs] .brand,body[data-tab=tools] .brand{visibility:hidden}
 .lkGrid.r4 button,.lkGrid.r7 button{font-size:14px}
 .lkGrid button[aria-pressed="true"]{background:var(--blue);color:#fff}
 .lkKeys{display:flex;flex-wrap:wrap;gap:6px}.lkKeys span{background:var(--s1);border-radius:10px;padding:7px 11px;display:flex;gap:7px;align-items:baseline}.lkKeys b{font-weight:600;font-size:14px}.lkKeys small{color:var(--mute);font-size:12px}
+
+.keyBar{display:flex;align-items:center;gap:8px;background:var(--s1);border-radius:12px;padding:8px 12px;margin-bottom:12px}
+.kbL{font-weight:600;font-size:15px}.keyBar select{appearance:none;-webkit-appearance:none;border:0;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center;padding-right:26px!important;color:var(--ink);font:600 15px/1 inherit;padding:8px 12px;border-radius:9px}
+.kbS{margin-left:auto;color:var(--mute);font-size:13px;text-align:right}.kbS button{border:0;background:none;color:var(--blue);font-size:13px;font-weight:600;padding:4px 0}
+.tpIn{position:relative;margin-bottom:12px}.tpIn input{width:100%;box-sizing:border-box;border:0;background:var(--s1);color:var(--ink);font-size:16px;padding:13px 40px 13px 14px;border-radius:12px}
+.tpIn button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:var(--fill);color:var(--mute);width:28px;height:28px;border-radius:50%;font-size:12px}
+.lkGoB{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:50px!important}.lkGoB small{font-size:11px;opacity:.7;font-weight:500}
 </style>
 <script>
 {
@@ -945,21 +952,20 @@ const EASY={major:[0,7,2,9,4],minor:[9,4,2]};
 function chip(name,small,on){const h=hue(rootOf(name));return`<button class="chip" data-chord="${name}" style="--h:${h}">${name}${small?`<small>${small}</small>`:''}</button>`}
 function shiftName(name,n){const p=parseChord(name);if(!p)return name;const r=(p.t.root+n+120)%12;return NOTES[r]+p.t.q+(p.bass>=0?'/'+NOTES[(p.bass+n+120)%12]:'')}
 function progression(){const seq=[];for(const h of [...hist].reverse()){if(seq[seq.length-1]!==h)seq.push(h)}return seq.slice(-8)}
-function renderTools(){if(tool!=='ear'&&chg&&chg.on)chgEnd(false);document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===tool)));const box=$('toolBody'),k=tr.key;
-if(tool==='metro'){if(box.dataset.built!=='metro')buildMetro();return}if(tool==='ear'){if(box.dataset.built!=='ear')buildEar();return}if(tool==='chords'){if(box.dataset.built!=='chords')buildLook();return}box.dataset.built='';
-if(tool==='capo'){if(!k){box.innerHTML='<div class="empty">Play a bit so I can find the key, then I\'ll show the easiest capo spots.</div>';return}
+function renderTools(){if(tool!=='ear'&&chg&&chg.on)chgEnd(false);document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===tool)));const box=$('toolBody');
+if(tool==='metro'){if(box.dataset.built!=='metro')buildMetro();return}if(tool==='ear'){if(box.dataset.built!=='ear')buildEar();return}if(tool==='chords'){if(box.dataset.built!=='chords')buildLook();return}box.dataset.built='';const k=toolKey();
+if(tool==='capo'){
 const opts=EASY[k.mode].map(s=>({s,c:(k.r-s+12)%12})).filter(o=>o.c<=7).sort((a,b)=>a.c-b.c).slice(0,3);
-box.innerHTML=opts.map(o=>{const pick=k.mode==='major'?[0,3,4,5]:[0,3,4,5];const ch=pick.map(i=>{const [iv,q,rn]=DIA[k.mode][i];return chip(NOTES[(o.s+iv)%12]+q,rn)}).join('');
-return`<div class="capo"><div class="ch"><b>${o.c===0?'No capo':'Capo '+o.c}</b><span>Play ${NOTES[o.s]} ${k.mode} shapes · sounds in ${keyName(k)}</span></div><div class="row4">${ch}</div></div>`}).join('')}
-else{const src=progression().length?progression():(k?DIA[k.mode].map(([iv,q])=>NOTES[(k.r+iv)%12]+q):[]);
-if(!src.length){box.innerHTML='<div class="empty">Play some chords first. Transpose works on what you just played.</div>';return}
+box.innerHTML=keyBar()+opts.map(o=>{const pick=k.mode==='major'?[0,3,4,5]:[0,3,4,5];const ch=pick.map(i=>{const [iv,q,rn]=DIA[k.mode][i];return chip(NOTES[(o.s+iv)%12]+q,rn)}).join('');
+return`<div class="capo"><div class="ch"><b>${o.c===0?'No capo':'Capo '+o.c}</b><span>Play ${NOTES[o.s]} ${k.mode} shapes · sounds in ${keyName(k)}</span></div><div class="row4">${ch}</div></div>`}).join('')+'<p class="hint">Tap a chord to see how to play it.</p>';keyBarWire()}
+else{const typed=tpTyped(),src=typed.length?typed:progression().length?progression():(k?DIA[k.mode].map(([iv,q])=>NOTES[(k.r+iv)%12]+q):[]);
 const kt=k?{r:(k.r+semis+120)%12,mode:k.mode}:null;
-box.innerHTML=`<div class="tp"><button class="btn2 sq" id="tpDown" aria-label="Down a half step">−</button><div class="tpv"><b>${semis>0?'+':''}${semis}</b><span>${semis===0?'Original key':Math.abs(semis)+' half step'+(Math.abs(semis)>1?'s':'')+(semis>0?' up':' down')}</span></div><button class="btn2 sq" id="tpUp" aria-label="Up a half step">+</button></div>
+box.innerHTML=keyBar()+`<div class="tpIn"><input id="tpText" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type chords to transpose, like G D Em C" value="${TK.text.replace(/"/g,'&quot;')}">${TK.text?'<button id="tpClr" aria-label="Clear">✕</button>':''}</div><div class="tp"><button class="btn2 sq" id="tpDown" aria-label="Down a half step">−</button><div class="tpv"><b>${semis>0?'+':''}${semis}</b><span>${semis===0?'Original key':Math.abs(semis)+' half step'+(Math.abs(semis)>1?'s':'')+(semis>0?' up':' down')}</span></div><button class="btn2 sq" id="tpUp" aria-label="Up a half step">+</button></div>
 ${k?`<p class="tpk"><span>${keyName(k)}</span> → <b style="color:hsl(${hue(kt.r)} 90% 72%)">${keyName(kt)}</b></p>`:''}
-<div class="lbl2">${progression().length?'What you played':'Chords in the key'}</div><div class="strip">${src.map(n=>chip(n)).join('')}</div>
+<div class="lbl2">${typed.length?'Your chords':progression().length?'What you played':'Chords in the key'}</div><div class="strip">${src.map(n=>chip(n)).join('')}</div>
 <div class="lbl2">Transposed</div><div class="strip">${src.map(n=>chip(shiftName(n,semis))).join('')}</div>
 ${semis>0&&semis<=7?`<p class="hint">Or keep the original shapes and put a capo on fret ${semis}.</p>`:''}${semis!==0?'<button class="btn2" id="tpReset">Reset</button>':''}`;
-$('tpDown').onclick=()=>{semis=Math.max(-11,semis-1);renderTools()};$('tpUp').onclick=()=>{semis=Math.min(11,semis+1);renderTools()};if($('tpReset'))$('tpReset').onclick=()=>{semis=0;renderTools()}}}
+$('tpDown').onclick=()=>{semis=Math.max(-11,semis-1);renderTools()};$('tpUp').onclick=()=>{semis=Math.min(11,semis+1);renderTools()};if($('tpReset'))$('tpReset').onclick=()=>{semis=0;renderTools()};keyBarWire();const tx=$('tpText');tx.oninput=()=>{TK.text=tx.value;TK.man=false;tkSave();clearTimeout(tx._t);tx._t=setTimeout(()=>{const pos=tx.selectionStart;renderTools();const n=$('tpText');n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}},500)};if($('tpClr'))$('tpClr').onclick=()=>{TK.text='';tkSave();renderTools()}}}
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{tool=b.dataset.tool;renderTools()}));
 
 renderTools();
@@ -1156,6 +1162,16 @@ $('toolBody').querySelectorAll('.earStats span')[1].innerHTML=`Best <b>${EAR.bes
 
 
 
+
+/* ===== Tool key: detected or picked ===== */
+var TK=(()=>{let d={};try{d=JSON.parse(localStorage.getItem('kf.tk')||'{}')}catch(e){}return Object.assign({r:0,mode:'major',man:false,text:''},d)})();
+function tkSave(){try{localStorage.setItem('kf.tk',JSON.stringify(TK))}catch(e){}}
+function toolKey(){const typed=tool==='transpose'?tpTyped():[];if(!TK.man&&typed.length){const g=guessKey(typed);if(g)return g}if(!TK.man&&tr.key)return tr.key;return{r:TK.r,mode:TK.mode}}
+function tpTyped(){return(TK.text||'').split(/[\s,|]+/).map(x=>x&&normChord(x)).filter(Boolean).filter(n=>parseChord(n))}
+function guessKey(names){let best=null,bs=-1;for(const mode of['major','minor'])for(let r=0;r<12;r++){let sc=0;names.forEach((n,i)=>{const p=parseChord(n);if(!p)return;const base=p.t.root,q=['m','m7'].includes(p.t.q)?'m':p.t.q==='dim'?'dim':'';const hit=DIA[mode].find(([iv,qq])=>(r+iv)%12===base&&qq===q);if(hit)sc+=1+(i===0&&hit[0]===0?.5:0)+(i===names.length-1&&hit[0]===0?.5:0)});if(mode==='major')sc+=.01;if(sc>bs){bs=sc;best={r,mode}}}return best}
+function keyBar(){const k=toolKey();const typedOn=tool==='transpose'&&tpTyped().length;const auto=!TK.man&&(tr.key||typedOn);
+return`<div class="keyBar"><span class="kbL">Key</span><select id="kbR" class="nox" aria-label="Key root">${NOTES.map((x,i)=>`<option value="${i}"${i===k.r?' selected':''}>${SET.names==='solfege'?solfText(x):x}</option>`).join('')}</select><select id="kbM" aria-label="Major or minor"><option value="major"${k.mode==='major'?' selected':''}>major</option><option value="minor"${k.mode==='minor'?' selected':''}>minor</option></select><span class="kbS">${auto?(typedOn?'from your chords':'from what you played'):TK.man&&(tr.key||typedOn)?'<button id="kbAuto">Use detected</button>':''}</span></div>`}
+function keyBarWire(){const r=$('kbR'),m=$('kbM');if(!r)return;const set=()=>{TK.r=+r.value;TK.mode=m.value;TK.man=true;tkSave();renderTools()};r.onchange=set;m.onchange=set;if($('kbAuto'))$('kbAuto').onclick=()=>{TK.man=false;tkSave();renderTools()}}
 /* ===== Chord lookup ===== */
 function playChord(n){if(stream&&!pa&&!(pi&&pi.on)&&!(chg&&chg.on))stopMic();ensureCtx();unlockOut();ctx.resume().catch(()=>{});const t=ctx.currentTime+.05;strum(n,t,true,1.8);const v=SYN.snd==='piano'?[]:voicing(n);v.slice(0).forEach((m,j)=>synNote(m,t+1.2+j*.2,.06,1.1))}
 var LK=(()=>{let d={};try{d=JSON.parse(localStorage.getItem('kf.lk')||'{}')}catch(e){}return Object.assign({r:0,q:'',b:-1},d)})();
@@ -1176,12 +1192,12 @@ box.innerHTML=`<div class="lkCard"><div class="lkTop"><div><div id="lkName" clas
 <div class="lkLbl">Root</div><div class="lkGrid r6" id="lkRoot">${NOTES.map((x,i)=>`<button data-v="${i}" aria-pressed="${LK.r===i}">${x}</button>`).join('')}</div>
 <div class="lkLbl">Type</div><div class="lkGrid r4" id="lkQ">${LK_Q.map(([q,l])=>`<button data-v="${q}" aria-pressed="${LK.q===q}">${l}</button>`).join('')}</div>
 <div class="lkLbl">Bass note</div><div class="lkGrid r7" id="lkB"><button data-v="-1" aria-pressed="${LK.b<0||LK.b===LK.r}">none</button>${NOTES.map((x,i)=>i===LK.r?'':`<button data-v="${i}" aria-pressed="${LK.b===i}">/${x}</button>`).join('')}</div>
-<div class="lkLbl">${keys.length?'Found in these keys':'Not part of a major or minor key on its own'}</div>${keys.length?`<div class="lkKeys">${keys.map(o=>`<span><b>${keyName(o.k)}</b><small>${o.rn}</small></span>`).join('')}</div>`:''}`;
+${keys.length?`<div class="lkLbl">Goes well with · ${keyName(keys[0].k)}</div><div class="lkGrid r4" id="lkGo">${DIA[keys[0].k.mode].slice(0,6).map(([iv,q,rn])=>{const nm=NOTES[(keys[0].k.r+iv)%12]+q;return`<button data-n="${nm}" aria-pressed="${nm===NOTES[LK.r]+LK.q}" class="lkGoB"><b>${nm}</b><small>${rn}</small></button>`}).join('')}</div>`:''}<div class="lkLbl">${keys.length?'Found in these keys':'Not part of a major or minor key on its own'}</div>${keys.length?`<div class="lkKeys">${keys.map(o=>`<span><b>${keyName(o.k)}</b><small>${o.rn}</small></span>`).join('')}</div>`:''}`;
 setBig($('lkName'),n,box.clientWidth-90);
 $('lkPlay').onclick=()=>playChord(n);$('lkShape').onclick=()=>openSheet(n);
 $('lkRoot').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;LK.r=+b.dataset.v;if(LK.b===LK.r)LK.b=-1;lkSave();buildLook()};
 $('lkQ').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;LK.q=b.dataset.v;lkSave();buildLook()};
-$('lkB').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;LK.b=+b.dataset.v;lkSave();buildLook()}}
+if($('lkGo'))$('lkGo').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const p=parseChord(b.dataset.n);if(!p)return;LK.r=p.t.root;LK.q=p.t.q;LK.b=-1;lkSave();buildLook();window.scrollTo({top:0,behavior:'smooth'})};$('lkB').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;LK.b=+b.dataset.v;lkSave();buildLook()}}
 if(typeof LANG!=='undefined'&&LANG==='es')setTimeout(()=>{const b=document.getElementById('toolTp');if(b){b.classList.add('nox');b.textContent='Tono'}},0);
 /* ===== Changes: one-minute chord change trainer ===== */
 function earModes(){const m=EAR.mode;return`<div class="earTop"><div class="mini" id="earMode">${(LANG==='es'?[['type','Tipo'],['key','Tonalidad'],['play','Tócalo'],['chg','Cambios']]:[['type','Chord type'],['key','In the key'],['play','Play it'],['chg','Changes']]).map(([v,l])=>`<button data-v="${v}" aria-pressed="${m===v}">${l}</button>`).join('')}</div></div>`}
@@ -1444,7 +1460,7 @@ function fitBig(el,maxW){el.style.fontSize='';if(!maxW||!el.offsetParent)return;
 const bigW={chord:()=>$('ring').clientWidth*.6,paNow:()=>$('paNow').parentElement.clientWidth-16,shName:()=>$('sheet').querySelector('.sh').clientWidth-110};
 function refreshBig(){for(const id of ['chord','paNow','shName']){const el=$(id);if(el&&el.dataset.raw)setBig(el,el.dataset.raw,bigW[id]())}}
 /* ===== Español ===== */
-const ES={'Chords':'Acordes','Root':'Raíz','Type':'Tipo','Bass note':'Nota del bajo','All shapes ›':'Todas las posiciones ›','Found in these keys':'Está en estas tonalidades','Not part of a major or minor key on its own':'No pertenece a una tonalidad mayor o menor por sí solo','Hear it':'Escúchalo','Changes':'Cambios','changes':'cambios','seconds':'segundos','1 minute':'1 minuto','Switch!':'¡Cambia!','Try again':'Otra vez','Play the first chord to start':'Toca el primer acorde para empezar','Pick two chords and switch between them for one minute. Each clean change counts.':'Elige dos acordes y cambia entre ellos durante un minuto. Cada cambio limpio cuenta.','Uses your mic. Let each chord ring clearly before you switch.':'Usa tu micrófono. Deja sonar cada acorde antes de cambiar.','New best! 🎉':'¡Nuevo récord! 🎉','Go slow and clean. Speed comes later.':'Ve lento y limpio. La velocidad llega después.','Nice. Aim for 40 or more.':'Bien. Intenta llegar a 40 o más.','Fast hands! Try a harder pair.':'¡Manos rápidas! Prueba un par más difícil.',
+const ES={'Key':'Tonalidad','from what you played':'de lo que tocaste','from your chords':'de tus acordes','Use detected':'Usar la detectada','Type chords to transpose, like G D Em C':'Escribe acordes para transportar, como G D Em C','Your chords':'Tus acordes','Tap a chord to see how to play it.':'Toca un acorde para ver cómo tocarlo.','Chords':'Acordes','Root':'Raíz','Type':'Tipo','Bass note':'Nota del bajo','All shapes ›':'Todas las posiciones ›','Found in these keys':'Está en estas tonalidades','Not part of a major or minor key on its own':'No pertenece a una tonalidad mayor o menor por sí solo','Hear it':'Escúchalo','Changes':'Cambios','changes':'cambios','seconds':'segundos','1 minute':'1 minuto','Switch!':'¡Cambia!','Try again':'Otra vez','Play the first chord to start':'Toca el primer acorde para empezar','Pick two chords and switch between them for one minute. Each clean change counts.':'Elige dos acordes y cambia entre ellos durante un minuto. Cada cambio limpio cuenta.','Uses your mic. Let each chord ring clearly before you switch.':'Usa tu micrófono. Deja sonar cada acorde antes de cambiar.','New best! 🎉':'¡Nuevo récord! 🎉','Go slow and clean. Speed comes later.':'Ve lento y limpio. La velocidad llega después.','Nice. Aim for 40 or more.':'Bien. Intenta llegar a 40 o más.','Fast hands! Try a harder pair.':'¡Manos rápidas! Prueba un par más difícil.',
 '+ Add':'+ Agregar','+ Add songs':'+ Agregar canciones','+ F, Bm, 7ths':'+ F, Bm, séptimas','+ New setlist':'+ Nuevo repertorio','+ Type or paste chords':'+ Escribe o pega acordes',
 'Add a song by chords':'Agregar canción por acordes','Add chords':'Agregar acordes','Analyze a recording':'Analizar una grabación',
 'Any chord you see opens its shape for guitar, ukulele or piano.':'Toca cualquier acorde para ver cómo se pone en guitarra, ukulele o piano.',
@@ -1512,7 +1528,7 @@ const ES={'Chords':'Acordes','Root':'Raíz','Type':'Tipo','Bass note':'Nota del 
 'Gig':'Toque','Down a half step':'Bajar medio tono','Up a half step':'Subir medio tono','Sounds':'Suena','Playing file':'Reproduciendo archivo','Choose a file':'Elegir archivo','Type chords like:  C G Am F\n\nOr paste a whole chord sheet from a chords website. Lyrics are skipped, [Verse] labels and x2 repeats work.':'Escribe acordes así:  C G Am F\n\nO pega un cifrado completo de una página de acordes. La letra se ignora; funcionan etiquetas como [Verso] y repeticiones x2.','Song title':'Título de la canción','Standard':'Estándar','Bass':'Bajo','Chromatic':'Cromático'
 };
 const ES_Q={'major':'mayor','minor':'menor','dominant 7th':'séptima dominante','major 7th':'séptima mayor','minor 7th':'menor séptima','diminished':'disminuido','suspended 4th':'cuarta suspendida','suspended 2nd':'segunda suspendida'};
-const ES_P=[[/^(.+) with (.+) in the bass$/,(m,a,b)=>esT(a)+' con '+b+' en el bajo'],[/^With (.+) in the bass$/,(m,a)=>'Con '+a+' en el bajo'],[/^(\d+) changes in a minute$/,(m,a)=>a+' cambios en un minuto'],
+const ES_P=[[/^Goes well with · (.+)$/,(m,a)=>'Combina con · '+esT(a)],[/^(.+) with (.+) in the bass$/,(m,a,b)=>esT(a)+' con '+b+' en el bajo'],[/^With (.+) in the bass$/,(m,a)=>'Con '+a+' en el bajo'],[/^(\d+) changes in a minute$/,(m,a)=>a+' cambios en un minuto'],
 [/^Key: (.+)$/,(m,a)=>'Tonalidad: '+esT(a)],[/^Relative key: (.+)$/,(m,a)=>'Tonalidad relativa: '+esT(a)],[/^Key change: (.+)$/,(m,a)=>'Cambio de tonalidad: '+esT(a)],
 [/^Chords in (.+)$/,(m,a)=>'Acordes de '+esT(a)],[/^(\d+) chords?$/,(m,a)=>a+(a==='1'?' acorde':' acordes')],[/^(\d+) songs?$/,(m,a)=>a+(a==='1'?' canción':' canciones')],
 [/^(\d+) songs?: (.+)$/,(m,a,b)=>a+(a==='1'?' canción: ':' canciones: ')+b],[/^Chord (\d+) of (\d+)$/,(m,a,b)=>`Acorde ${a} de ${b}`],[/^Song (\d+) of (\d+)$/,(m,a,b)=>`Canción ${a} de ${b}`],
